@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Audiobook Reels Studio — 3D Book, SRT Sync & Karaoke</title>
+  <title>Audiobook Reels Studio — 3D Book, Built-in TTS & SRT Sync</title>
 
   <!-- PWA Manifest & Theme -->
   <link rel="manifest" href="manifest.json" />
@@ -750,8 +750,8 @@
       top: 0;
       left: 0;
       bottom: 0;
-      width: min(88vw, 370px);
-      background: rgba(18, 15, 13, 0.96);
+      width: min(90vw, 385px);
+      background: rgba(18, 15, 13, 0.97);
       border-right: 1px solid rgba(255, 255, 255, 0.12);
       z-index: 50;
       transform: translateX(-102%);
@@ -802,7 +802,7 @@
       padding: 14px 16px 28px 16px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .section-card {
@@ -930,6 +930,76 @@
       color: #a7f3d0;
     }
 
+    .tts-primary-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #d4af37 0%, #9f751d 100%);
+      color: #140e06;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.32);
+    }
+
+    .tts-primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .tts-progress-box {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .tts-bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .tts-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #d4af37);
+      transition: width 0.25s ease;
+    }
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .dl-pill-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
     .srt-badge-bar {
       display: flex;
       align-items: center;
@@ -1009,7 +1079,7 @@
     <header class="top-bar">
       <button id="openMenuBtn" class="glass-btn" aria-label="Menu">
         <span>☰</span>
-        <span>Menu & Visualizer</span>
+        <span>Menu & TTS</span>
       </button>
 
       <div class="top-actions">
@@ -1075,7 +1145,7 @@
     <div class="drawer-header">
       <div class="drawer-title">
         <span class="status-dot" id="netStatusDot"></span>
-        <span>Audiobook Studio</span>
+        <span>Audiobook TTS Studio</span>
       </div>
       <button id="closeMenuBtn" class="glass-btn" style="padding:5px 11px;">✕ ပိတ်မည်</button>
     </div>
@@ -1087,9 +1157,122 @@
         <div class="viz-grid" id="vizGrid"></div>
       </div>
 
-      <!-- 2. Audio Upload & Exact SRT Subtitle Sync -->
+      <!-- 2. Built-in Auto TTS + SRT Generator -->
       <div class="section-card">
-        <div class="section-label">၂။ အသံဖိုင်နှင့် SRT စာတန်းထိုး ထည့်ရန် (Exact Sync)</div>
+        <div class="section-label">၂။ စာသားမှ အသံနှင့် SRT ထုတ်ရန် (Auto TTS + SRT)</div>
+
+        <div class="field-group">
+          <label>TTS အင်ဂျင် ရွေးချယ်ပါ (TTS Engine)</label>
+          <select id="ttsEngineSelect" class="field-select">
+            <option value="gemini">✨ Gemini AI Neural TTS (WAV အသံဖိုင် + SRT အတိအကျ)</option>
+            <option value="edge">🌐 Edge Neural TTS Worker (MP3 အသံဖိုင် + SRT)</option>
+            <option value="browser">🔊 Browser အခမဲ့ အသံ (API Key မလို + Live SRT)</option>
+          </select>
+        </div>
+
+        <!-- Gemini TTS Options -->
+        <div id="geminiTtsOptions" class="field-group" style="gap:8px;">
+          <div class="field-group">
+            <label>Google AI Studio API Key (အခမဲ့ Key ထည့်ပါ)</label>
+            <input type="password" id="geminiApiKeyInput" class="field-input" placeholder="AIzaSy..." />
+          </div>
+          <div class="field-group">
+            <label>AI အသံအမျိုးအစား (Voice)</label>
+            <select id="geminiVoiceSelect" class="field-select">
+              <option value="Aoede" selected>Aoede (ကြည်လင်နွေးထွေး - အမျိုးသမီး)</option>
+              <option value="Kore">Kore (တည်ငြိမ်ချိုသာ - အမျိုးသမီး)</option>
+              <option value="Charon">Charon (လေးနက်တည်ကြည် - အမျိုးသား)</option>
+              <option value="Fenrir">Fenrir (အားကောင်းပြတ်သား - အမျိုးသား)</option>
+              <option value="Puck">Puck (သွက်လက်ကြည်လင်)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Edge Worker Options -->
+        <div id="edgeTtsOptions" class="field-group" style="display:none; gap:8px;">
+          <div class="field-group">
+            <label>Edge TTS Cloudflare Worker URL</label>
+            <input type="url" id="edgeWorkerUrlInput" class="field-input" placeholder="https://your-tts.workers.dev" />
+          </div>
+          <div class="field-group">
+            <label>Neural Voice ရွေးရန်</label>
+            <select id="edgeVoiceSelect" class="field-select">
+              <option value="my-MM-NilarNeural" selected>my-MM-NilarNeural (မြန်မာ - အမျိုးသမီး)</option>
+              <option value="my-MM-ThihaNeural">my-MM-ThihaNeural (မြန်မာ - အမျိုးသား)</option>
+              <option value="en-US-AriaNeural">en-US-AriaNeural (English - Female)</option>
+              <option value="ko-KR-SunHiNeural">ko-KR-SunHiNeural (한국어 - 여성)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Browser SpeechSynthesis Options -->
+        <div id="browserTtsOptions" class="field-group" style="display:none; gap:8px;">
+          <div class="field-group">
+            <label>ဖုန်း/Browser အသံ ရွေးရန် (Device Voice)</label>
+            <select id="browserVoiceSelect" class="field-select">
+              <option value="">အလိုအလျောက် ရွေးမည် (Auto Myanmar/English)</option>
+            </select>
+          </div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; cursor:pointer;">
+            <input type="checkbox" id="captureTabAudioCheck" />
+            <span>🎧 Browser အသံကို WAV ဖိုင်အဖြစ်ပါ တစ်ပါတည်း ဖမ်းသိမ်းမည်</span>
+          </label>
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label>အသံအမြန်နှုန်း (Rate)</label>
+            <select id="ttsRateSelect" class="field-select">
+              <option value="0.85">0.85x နှေးနှေး</option>
+              <option value="1" selected>1.0x ပုံမှန်</option>
+              <option value="1.1">1.1x အနည်းငယ်မြန်</option>
+              <option value="1.25">1.25x မြန်မြန်</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>အသံအနိမ့်အမြင့် (Pitch)</label>
+            <select id="ttsPitchSelect" class="field-select">
+              <option value="0.9">အနိမ့် (Deep)</option>
+              <option value="1" selected>ပုံမှန် (Normal)</option>
+              <option value="1.1">အမြင့် (Bright)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:7px;">
+          <button id="generateTtsBtn" class="tts-primary-btn" style="flex:1;">
+            <span>🎙️ အသံဖိုင်နှင့် SRT ထုတ်မည်</span>
+          </button>
+          <button id="stopTtsGenBtn" class="mini-btn" style="display:none; background:rgba(220,38,38,0.28); border-color:rgba(248,113,113,0.5);">
+            ⏹ ရပ်မည်
+          </button>
+        </div>
+
+        <!-- TTS Progress & Status -->
+        <div id="ttsProgressBox" class="tts-progress-box" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span id="ttsStatusLabel" style="color:#f9e29c;">ပြင်ဆင်နေပါသည်...</span>
+            <span id="ttsPercentLabel" style="font-weight:700;">0%</span>
+          </div>
+          <div class="tts-bar-track">
+            <div id="ttsBarFill" class="tts-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Generated Audio & SRT Download Buttons -->
+        <div id="ttsDownloadGrid" class="download-grid" style="display:none;">
+          <button id="downloadAudioBtn" class="dl-pill-btn">
+            <span>⬇️ အသံဖိုင် (.wav)</span>
+          </button>
+          <button id="downloadSrtBtn" class="dl-pill-btn">
+            <span>⬇️ SRT ဖိုင် (.srt)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Manual Audio & SRT File Upload -->
+      <div class="section-card">
+        <div class="section-label">၃။ အသံဖိုင်နှင့် SRT ဖိုင် ကိုယ်တိုင်ထည့်ရန်</div>
 
         <label class="file-upload-btn" for="audioFileInput">
           <span>🎵 အသံဖိုင်ရွေးမည် (MP3 / WAV / M4A)</span>
@@ -1120,7 +1303,7 @@
 
         <div class="row-2">
           <div class="field-group">
-            <label>အမြန်နှုန်း (Speed)</label>
+            <label>ဖွင့်မည့်အမြန်နှုန်း (Speed)</label>
             <select id="speedSelect" class="field-select">
               <option value="0.85">0.85x နှေးနှေး</option>
               <option value="1" selected>1.0x ပုံမှန်</option>
@@ -1138,9 +1321,22 @@
         </div>
       </div>
 
-      <!-- 3. Book Details & Cover -->
+      <!-- 4. Karaoke Script Editor -->
       <div class="section-card">
-        <div class="section-label">၃။ စာအုပ်အမည်၊ စာရေးဆရာနှင့် မျက်နှာဖုံး</div>
+        <div class="section-label">၄။ စာသားထည့်ရန် (Script & Karaoke)</div>
+        <textarea id="scriptInput" class="field-textarea" placeholder="ဒီနေရာမှာ အသံထွက်စေချင်သော စာသားထည့်ပါ...">Marshall Rosenberg ရဲ့ အကြမ်းမဖက်ဆက်သွယ်ရေး (Nonviolent Communication) ဟာ လူတွေ အချင်းချင်း စကားပြောဆိုကြရင်း ဖြစ်လာတဲ့ နာကျင်မှု၊ ပဋိပက္ခတွေနဲ့ အထီးကျန်မှုတွေကို ဖြေရှင်းဖို့ ရည်ရွယ်ပါတယ်။
+
+ကျွန်တော်တို့ နေ့စဉ်ပြောဆိုနေတဲ့ စကားလုံးတွေထဲမှာ တစ်ဖက်သားကို အပြစ်တင်တာ၊ ဝေဖန်အကဲဖြတ်တာနဲ့ နှိုင်းယှဉ်တာတွေ မသိလိုက်ဘဲ ပါဝင်နေတတ်ပါတယ်။ အဲဒီလို ပြောဆိုမှုတွေက လူတွေကြားထဲမှာ မမြင်ရတဲ့ တံတိုင်းကြီးတစ်ခုလို ခြားနားသွားစေပါတယ်။
+
+တကယ်တော့ လူတိုင်းရဲ့ ဒေါသနဲ့ နာကျင်မှုတွေရဲ့ နောက်ကွယ်မှာ မပြည့်ဝသေးတဲ့ လိုအပ်ချက် (Needs) လေးတွေ ရှိနေတတ်ပါတယ်။ တစ်ဖက်လူရဲ့ အပြုအမူကို အပြစ်မတင်ဘဲ သူ့ရဲ့ ခံစားချက်နဲ့ လိုအပ်ချက်ကို နားထောင်ပေးနိုင်ရင် ဆက်ဆံရေးတိုင်းဟာ နွေးထွေးလှပလာမှာ ဖြစ်ပါတယ်။</textarea>
+        <button id="parsePastedSrtBtn" class="file-upload-btn srt-btn" style="display:none; padding:8px;">
+          <span>⚡ Paste ထည့်ထားသော SRT Timestamp များကို ချိတ်ဆက်မည်</span>
+        </button>
+      </div>
+
+      <!-- 5. Book Details & Cover -->
+      <div class="section-card">
+        <div class="section-label">၅။ စာအုပ်အမည်၊ စာရေးဆရာနှင့် မျက်နှာဖုံး</div>
         <div class="field-group">
           <label>စာအုပ်အမည် (Book Title)</label>
           <input type="text" id="bookTitleInput" class="field-input" value="Nonviolent Communication" />
@@ -1179,22 +1375,9 @@
         <div class="swatch-row" id="coverSwatches"></div>
       </div>
 
-      <!-- 4. Karaoke Script Editor -->
+      <!-- 6. Font & Paper Styling -->
       <div class="section-card">
-        <div class="section-label">၄။ စာသားထည့်ရန် (Karaoke Script)</div>
-        <textarea id="scriptInput" class="field-textarea" placeholder="ဒီနေရာမှာ စာသား (သို့မဟုတ် SRT စာသား) ထည့်ပါ...">Marshall Rosenberg ရဲ့ အကြမ်းမဖက်ဆက်သွယ်ရေး (Nonviolent Communication) ဟာ လူတွေ အချင်းချင်း စကားပြောဆိုကြရင်း ဖြစ်လာတဲ့ နာကျင်မှု၊ ပဋိပက္ခတွေနဲ့ အထီးကျန်မှုတွေကို ဖြေရှင်းဖို့ ရည်ရွယ်ပါတယ်။
-
-ကျွန်တော်တို့ နေ့စဉ်ပြောဆိုနေတဲ့ စကားလုံးတွေထဲမှာ တစ်ဖက်သားကို အပြစ်တင်တာ၊ ဝေဖန်အကဲဖြတ်တာနဲ့ နှိုင်းယှဉ်တာတွေ မသိလိုက်ဘဲ ပါဝင်နေတတ်ပါတယ်။ အဲဒီလို ပြောဆိုမှုတွေက လူတွေကြားထဲမှာ မမြင်ရတဲ့ တံတိုင်းကြီးတစ်ခုလို ခြားနားသွားစေပါတယ်။
-
-တကယ်တော့ လူတိုင်းရဲ့ ဒေါသနဲ့ နာကျင်မှုတွေရဲ့ နောက်ကွယ်မှာ မပြည့်ဝသေးတဲ့ လိုအပ်ချက် (Needs) လေးတွေ ရှိနေတတ်ပါတယ်။ တစ်ဖက်လူရဲ့ အပြုအမူကို အပြစ်မတင်ဘဲ သူ့ရဲ့ ခံစားချက်နဲ့ လိုအပ်ချက်ကို နားထောင်ပေးနိုင်ရင် ဆက်ဆံရေးတိုင်းဟာ နွေးထွေးလှပလာမှာ ဖြစ်ပါတယ်။</textarea>
-        <button id="parsePastedSrtBtn" class="file-upload-btn srt-btn" style="display:none; padding:8px;">
-          <span>⚡ Paste ထည့်ထားသော SRT Timestamp များကို ချိတ်ဆက်မည်</span>
-        </button>
-      </div>
-
-      <!-- 5. Font & Paper Styling -->
-      <div class="section-card">
-        <div class="section-label">၅။ စာလုံးပုံစံ၊ အရွယ်အစားနှင့် စာရွက်အရောင်</div>
+        <div class="section-label">၆။ စာလုံးပုံစံ၊ အရွယ်အစားနှင့် စာရွက်အရောင်</div>
         <div class="field-group">
           <label>စာလုံးပုံစံ (Font Style)</label>
           <select id="fontStyleSelect" class="field-select">
@@ -1224,9 +1407,9 @@
         </div>
       </div>
 
-      <!-- 6. App Install & Reset -->
+      <!-- 7. App Install & Reset -->
       <div class="section-card">
-        <div class="section-label">၆။ App Install နှင့် သိမ်းဆည်းမှု</div>
+        <div class="section-label">၇။ App Install နှင့် သိမ်းဆည်းမှု</div>
         <button id="installAppBtn" class="file-upload-btn" style="border-style:solid;">
           <span>📲 ဖုန်းထဲသို့ App အဖြစ် Install လုပ်မည်</span>
         </button>
@@ -1241,7 +1424,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'audiobook_reels_studio_v3';
+      const STORAGE_KEY = 'audiobook_reels_studio_v4';
 
       const VISUALIZERS = [
         { id: 0, name: '01. Luxury Gold Bars', sub: 'ရွှေရောင် Equalizer ဘား' },
@@ -1300,7 +1483,15 @@
         speed: 1,
         srtCues: [],
         srtFileName: '',
-        srtOffset: 0
+        srtOffset: 0,
+        ttsEngine: 'browser',
+        geminiApiKey: '',
+        geminiVoice: 'Aoede',
+        edgeWorkerUrl: '',
+        edgeVoice: 'my-MM-NilarNeural',
+        browserVoiceURI: '',
+        ttsRate: 1,
+        ttsPitch: 1
       };
 
       let state = { ...DEFAULT_STATE };
@@ -1328,8 +1519,10 @@
       let activeWordIndex = -1;
       let activeCueIndex = -1;
 
-      // Audio & Demo Playback State
+      // Audio & Playback State
       let hasCustomAudio = false;
+      let browserTtsPlaybackActive = false; // True when playing back generated SRT using browser speechSynthesis
+      let lastSpokenCueIdx = -1;
       let isPlaying = false;
       let demoProgress = 0; // 0..1
       let demoDuration = 28; // seconds
@@ -1340,6 +1533,12 @@
       let audioSourceConnected = false;
       let deferredInstallPrompt = null;
 
+      // Generated TTS Artifacts for Download
+      let generatedAudioBlob = null;
+      let generatedAudioExt = 'wav';
+      let generatedSrtString = '';
+      let ttsAbortFlag = false;
+
       const $ = (id) => document.getElementById(id);
 
       function showToast(msg) {
@@ -1348,10 +1547,28 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.remove('show'), 2500);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2600);
       }
 
-      // Parse SRT or WebVTT timestamp string (e.g. "00:01:23,450" or "01:23.450") into seconds
+      // Format seconds to SRT timestamp "HH:MM:SS,mmm"
+      function formatSecondsToSRT(sec) {
+        const clamped = Math.max(0, sec);
+        const hrs = Math.floor(clamped / 3600);
+        const mins = Math.floor((clamped % 3600) / 60);
+        const secs = Math.floor(clamped % 60);
+        const ms = Math.round((clamped - Math.floor(clamped)) * 1000);
+        const pad = (n, len = 2) => String(n).padStart(len, '0');
+        return `${pad(hrs)}:${pad(mins)}:${pad(secs)},${pad(ms, 3)}`;
+      }
+
+      // Build complete .srt text from cue array
+      function buildSrtStringFromCues(cues) {
+        return cues
+          .map((c, idx) => `${idx + 1}\n${formatSecondsToSRT(c.start)} --> ${formatSecondsToSRT(c.end)}\n${c.text.trim()}`)
+          .join('\n\n') + '\n';
+      }
+
+      // Parse SRT or WebVTT timestamp string into seconds
       function parseTimestampToSeconds(ts) {
         const clean = ts.trim().replace(',', '.');
         const parts = clean.split(':');
@@ -1363,7 +1580,6 @@
         return parseFloat(clean) || 0;
       }
 
-      // Parse full SRT / VTT content into structured cue list
       function parseSRT(rawText) {
         const normalized = rawText
           .replace(/^\uFEFF/, '')
@@ -1378,7 +1594,7 @@
           const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
           if (!lines.length) continue;
 
-          let timeLineIdx = lines.findIndex((l) => l.includes('-->'));
+          const timeLineIdx = lines.findIndex((l) => l.includes('-->'));
           if (timeLineIdx === -1) continue;
 
           const timeMatch = lines[timeLineIdx].match(/(\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3})/);
@@ -1399,6 +1615,499 @@
 
         cues.sort((a, b) => a.start - b.start);
         return cues;
+      }
+
+      // Split script into natural sentences / subtitle chunks for TTS
+      function splitScriptForTTS(rawText) {
+        const paragraphs = rawText.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+        const chunks = [];
+
+        paragraphs.forEach((para) => {
+          // Split on Burmese full stop (။) or English sentence endings (. ? !)
+          const rawSentences = para.match(/[^။.?!]+[။.?!]?/g) || [para];
+          rawSentences.forEach((sent) => {
+            const clean = sent.trim();
+            if (!clean) return;
+            if (clean.length <= 85) {
+              chunks.push(clean);
+            } else {
+              // Wrap long sentences cleanly at spaces or Burmese phrase marker (၊)
+              const parts = clean.split(/(?<=၊|\s)/);
+              let buf = '';
+              parts.forEach((p) => {
+                if ((buf + p).length > 75 && buf.trim().length > 15) {
+                  chunks.push(buf.trim());
+                  buf = p;
+                } else {
+                  buf += p;
+                }
+              });
+              if (buf.trim()) chunks.push(buf.trim());
+            }
+          });
+        });
+
+        return chunks;
+      }
+
+      // Convert raw 16-bit mono PCM bytes to a valid WAV Blob
+      function pcmBytesToWavBlob(pcmUint8, sampleRate = 24000) {
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+        const blockAlign = numChannels * (bitsPerSample / 8);
+        const dataSize = pcmUint8.byteLength;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        new Uint8Array(buffer, 44).set(pcmUint8);
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      // Create silent PCM gap bytes for natural sentence pauses
+      function createSilentPcm(seconds, sampleRate = 24000) {
+        const samples = Math.max(0, Math.round(seconds * sampleRate));
+        return new Uint8Array(samples * 2);
+      }
+
+      function base64ToUint8Array(b64) {
+        const bin = atob(b64);
+        const len = bin.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      // Trigger browser download for Blob
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1500);
+      }
+
+      // Populate Device Browser Voices
+      function populateBrowserVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        const sel = $('browserVoiceSelect');
+        if (!sel || !voices.length) return;
+
+        const sorted = [...voices].sort((a, b) => {
+          const score = (v) => {
+            const lang = (v.lang || '').toLowerCase();
+            if (lang.startsWith('my')) return 0;
+            if (lang.startsWith('en')) return 1;
+            if (lang.startsWith('ko')) return 2;
+            return 3;
+          };
+          return score(a) - score(b);
+        });
+
+        sel.innerHTML = `<option value="">အလိုအလျောက် ရွေးမည် (Auto Myanmar / English)</option>` +
+          sorted.map((v) => `<option value="${escapeHTML(v.voiceURI)}">${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`).join('');
+
+        if (state.browserVoiceURI) {
+          sel.value = state.browserVoiceURI;
+        }
+      }
+
+      function pickBestBrowserVoice(sampleText) {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices.length) return null;
+
+        if (state.browserVoiceURI) {
+          const exact = voices.find((v) => v.voiceURI === state.browserVoiceURI);
+          if (exact) return exact;
+        }
+
+        const hasBurmese = /[\u1000-\u109F]/.test(sampleText);
+        const hasKorean = /[\uAC00-\uD7AF]/.test(sampleText);
+
+        if (hasBurmese) {
+          const myVoice = voices.find((v) => (v.lang || '').toLowerCase().startsWith('my') || /myanmar|burmese/i.test(v.name));
+          if (myVoice) return myVoice;
+        }
+        if (hasKorean) {
+          const koVoice = voices.find((v) => (v.lang || '').toLowerCase().startsWith('ko'));
+          if (koVoice) return koVoice;
+        }
+        return voices.find((v) => (v.lang || '').toLowerCase().startsWith('en')) || voices[0];
+      }
+
+      function setTtsProgress(visible, label = '', pct = 0) {
+        const box = $('ttsProgressBox');
+        box.style.display = visible ? 'flex' : 'none';
+        if (visible) {
+          $('ttsStatusLabel').textContent = label;
+          $('ttsPercentLabel').textContent = Math.round(pct) + '%';
+          $('ttsBarFill').style.width = Math.min(100, Math.max(0, pct)) + '%';
+        }
+      }
+
+      // Main TTS + SRT Generator Entry Point
+      async function runTtsAndSrtGeneration() {
+        const rawScript = $('scriptInput').value.trim();
+        if (!rawScript) {
+          showToast('စာသား အရင်ထည့်သွင်းပါ');
+          return;
+        }
+
+        // Stop any active playback
+        if (isPlaying) togglePlayPause();
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+        const chunks = splitScriptForTTS(rawScript);
+        if (!chunks.length) return;
+
+        ttsAbortFlag = false;
+        $('generateTtsBtn').disabled = true;
+        $('stopTtsGenBtn').style.display = 'inline-flex';
+        $('ttsDownloadGrid').style.display = 'none';
+        generatedAudioBlob = null;
+        generatedSrtString = '';
+
+        const engine = state.ttsEngine;
+
+        try {
+          if (engine === 'gemini') {
+            await generateWithGeminiTTS(chunks);
+          } else if (engine === 'edge') {
+            await generateWithEdgeWorkerTTS(chunks);
+          } else {
+            await generateWithBrowserTTS(chunks);
+          }
+        } catch (err) {
+          if (!ttsAbortFlag) {
+            showToast('TTS အမှား: ' + (err && err.message ? err.message : 'ထုတ်ယူမှု မအောင်မြင်ပါ'));
+          }
+        } finally {
+          $('generateTtsBtn').disabled = false;
+          $('stopTtsGenBtn').style.display = 'none';
+        }
+      }
+
+      // Engine 1: Gemini AI Studio Neural TTS -> Exact 24kHz WAV + Exact Sample-Count SRT
+      async function generateWithGeminiTTS(chunks) {
+        const apiKey = (state.geminiApiKey || '').trim();
+        if (!apiKey) {
+          showToast('Google AI Studio API Key ထည့်ပေးပါ (သို့မဟုတ် Browser အခမဲ့ အသံ ရွေးပါ)');
+          return;
+        }
+
+        const pcmParts = [];
+        const cues = [];
+        const sampleRate = 24000;
+        const introSilenceSec = 1.6; // Allow brief Cover/Title intro
+        pcmParts.push(createSilentPcm(introSilenceSec, sampleRate));
+        let cursorSec = introSilenceSec;
+
+        for (let i = 0; i < chunks.length; i++) {
+          if (ttsAbortFlag) return;
+          const chunkText = chunks[i];
+          setTtsProgress(true, `AI အသံထုတ်နေသည် (${i + 1}/${chunks.length})...`, ((i) / chunks.length) * 100);
+
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const payload = {
+            contents: [{ parts: [{ text: chunkText }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: state.geminiVoice || 'Aoede' }
+                }
+              }
+            }
+          };
+
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error((errData.error && errData.error.message) || `HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (!inlineData || !inlineData.data) {
+            throw new Error('AI အသံဒေတာ ပြန်မရပါ');
+          }
+
+          const pcmBytes = base64ToUint8Array(inlineData.data);
+          const durationSec = pcmBytes.byteLength / (sampleRate * 2);
+
+          cues.push({
+            start: cursorSec,
+            end: cursorSec + durationSec,
+            text: chunkText,
+            wordStart: 0,
+            wordEnd: 0
+          });
+
+          pcmParts.push(pcmBytes);
+          cursorSec += durationSec;
+
+          // Natural pause between sentences
+          const pauseSec = i < chunks.length - 1 ? 0.32 : 0.6;
+          pcmParts.push(createSilentPcm(pauseSec, sampleRate));
+          cursorSec += pauseSec;
+        }
+
+        // Merge all PCM buffers into single WAV file
+        const totalBytes = pcmParts.reduce((acc, b) => acc + b.byteLength, 0);
+        const mergedPcm = new Uint8Array(totalBytes);
+        let offset = 0;
+        pcmParts.forEach((b) => {
+          mergedPcm.set(b, offset);
+          offset += b.byteLength;
+        });
+
+        const wavBlob = pcmBytesToWavBlob(mergedPcm, sampleRate);
+        generatedAudioBlob = wavBlob;
+        generatedAudioExt = 'wav';
+        generatedSrtString = buildSrtStringFromCues(cues);
+
+        // Load into Audio Player + SRT Sync automatically
+        const audioUrl = URL.createObjectURL(wavBlob);
+        const audio = $('audioPlayer');
+        audio.src = audioUrl;
+        hasCustomAudio = true;
+        browserTtsPlaybackActive = false;
+        $('audioFileName').textContent = `TTS ထုတ်ပြီး: Gemini_${state.geminiVoice}.wav`;
+
+        applyParsedSrtCues(cues, 'Gemini_TTS.srt');
+        setTtsProgress(true, '✓ အသံဖိုင်နှင့် SRT အောင်မြင်စွာ ထုတ်ပြီးပါပြီ!', 100);
+        $('downloadAudioBtn').innerHTML = '<span>⬇️ အသံဖိုင် (.wav)</span>';
+        $('ttsDownloadGrid').style.display = 'grid';
+        showToast('WAV အသံဖိုင်နှင့် SRT စာတန်းဖိုင် အဆင်သင့်ဖြစ်ပါပြီ!');
+      }
+
+      // Engine 2: Cloudflare Edge Neural TTS Worker -> MP3 + Exact SRT
+      async function generateWithEdgeWorkerTTS(chunks) {
+        const workerUrl = (state.edgeWorkerUrl || '').trim();
+        if (!workerUrl) {
+          showToast('Edge TTS Worker URL ထည့်ပေးပါ (သို့မဟုတ် Browser အခမဲ့ အသံ ရွေးပါ)');
+          return;
+        }
+
+        const audioBuffers = [];
+        const cues = [];
+        let cursorSec = 1.4;
+
+        for (let i = 0; i < chunks.length; i++) {
+          if (ttsAbortFlag) return;
+          const chunkText = chunks[i];
+          setTtsProgress(true, `Edge Neural TTS (${i + 1}/${chunks.length})...`, (i / chunks.length) * 100);
+
+          const ratePct = Math.round((state.ttsRate - 1) * 100);
+          const rateStr = (ratePct >= 0 ? '+' : '') + ratePct + '%';
+          const pitchHz = Math.round((state.ttsPitch - 1) * 40);
+          const pitchStr = (pitchHz >= 0 ? '+' : '') + pitchHz + 'Hz';
+
+          const res = await fetch(workerUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: chunkText,
+              voice: state.edgeVoice || 'my-MM-NilarNeural',
+              rate: rateStr,
+              pitch: pitchStr
+            })
+          });
+
+          if (!res.ok) throw new Error(`Worker HTTP ${res.status}`);
+          const mp3Buf = await res.arrayBuffer();
+          const tempBlob = new Blob([mp3Buf], { type: 'audio/mpeg' });
+          const dur = await measureAudioBlobDuration(tempBlob);
+
+          cues.push({
+            start: cursorSec,
+            end: cursorSec + dur,
+            text: chunkText,
+            wordStart: 0,
+            wordEnd: 0
+          });
+          audioBuffers.push(mp3Buf);
+          cursorSec += dur + 0.18;
+        }
+
+        const mergedMp3 = new Blob(audioBuffers, { type: 'audio/mpeg' });
+        generatedAudioBlob = mergedMp3;
+        generatedAudioExt = 'mp3';
+        generatedSrtString = buildSrtStringFromCues(cues);
+
+        const audio = $('audioPlayer');
+        audio.src = URL.createObjectURL(mergedMp3);
+        hasCustomAudio = true;
+        browserTtsPlaybackActive = false;
+        $('audioFileName').textContent = `TTS ထုတ်ပြီး: ${state.edgeVoice}.mp3`;
+
+        applyParsedSrtCues(cues, 'Edge_Neural.srt');
+        setTtsProgress(true, '✓ MP3 အသံဖိုင်နှင့် SRT ထုတ်ပြီးပါပြီ!', 100);
+        $('downloadAudioBtn').innerHTML = '<span>⬇️ အသံဖိုင် (.mp3)</span>';
+        $('ttsDownloadGrid').style.display = 'grid';
+      }
+
+      function measureAudioBlobDuration(blob) {
+        return new Promise((resolve) => {
+          const url = URL.createObjectURL(blob);
+          const a = new Audio();
+          a.preload = 'metadata';
+          a.onloadedmetadata = () => {
+            const d = a.duration && !isNaN(a.duration) ? a.duration : 2.0;
+            URL.revokeObjectURL(url);
+            resolve(d);
+          };
+          a.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(2.0);
+          };
+          a.src = url;
+        });
+      }
+
+      // Engine 3: Built-in Browser SpeechSynthesis (Zero API Key) -> Live Read + Exact SRT + Optional Tab Audio Capture
+      async function generateWithBrowserTTS(chunks) {
+        if (!('speechSynthesis' in window)) {
+          throw new Error('ဤ Browser တွင် SpeechSynthesis မပါဝင်ပါ');
+        }
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let captureStream = null;
+
+        if ($('captureTabAudioCheck').checked && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+          try {
+            captureStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+            const audioTracks = captureStream.getAudioTracks();
+            if (audioTracks.length > 0) {
+              const audioOnlyStream = new MediaStream(audioTracks);
+              mediaRecorder = new MediaRecorder(audioOnlyStream);
+              mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+              };
+              mediaRecorder.start();
+            }
+          } catch (e) {
+            showToast('Tab Audio ဖမ်းယူမှု မရရှိပါ — SRT တိုက်ရိုက်ထုတ်ပေးပါမည်');
+          }
+        }
+
+        const voice = pickBestBrowserVoice(chunks.join(' '));
+        const cues = [];
+        const introOffset = 1.5;
+        const startTimeMs = performance.now();
+
+        // Jump book straight to Page 1 so user sees real-time word highlight while generating
+        goToStage(0, true);
+
+        for (let i = 0; i < chunks.length; i++) {
+          if (ttsAbortFlag) {
+            window.speechSynthesis.cancel();
+            break;
+          }
+
+          const chunkText = chunks[i];
+          setTtsProgress(true, `ဖတ်ပြပြီး SRT မှတ်နေသည် (${i + 1}/${chunks.length})...`, (i / chunks.length) * 100);
+
+          const cueStart = introOffset + (performance.now() - startTimeMs) / 1000;
+          await speakSingleUtterance(chunkText, voice);
+          const cueEnd = Math.max(cueStart + 0.35, introOffset + (performance.now() - startTimeMs) / 1000);
+
+          cues.push({
+            start: cueStart,
+            end: cueEnd,
+            text: chunkText,
+            wordStart: 0,
+            wordEnd: 0
+          });
+
+          // Live preview of SRT cues as they are recorded
+          state.srtCues = cues;
+          paginateScript();
+          updateKaraokeHighlight(cues[cues.length - 1].wordEnd, cues.length - 1);
+        }
+
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          await new Promise((resolve) => {
+            mediaRecorder.onstop = resolve;
+            mediaRecorder.stop();
+          });
+          if (captureStream) captureStream.getTracks().forEach((t) => t.stop());
+          if (recordedChunks.length > 0) {
+            generatedAudioBlob = new Blob(recordedChunks, { type: 'audio/webm' });
+            generatedAudioExt = 'webm';
+            const audio = $('audioPlayer');
+            audio.src = URL.createObjectURL(generatedAudioBlob);
+            hasCustomAudio = true;
+            browserTtsPlaybackActive = false;
+            $('audioFileName').textContent = 'ဖမ်းယူထားသော အသံဖိုင်: Browser_Voice.webm';
+          }
+        } else {
+          // Enable synchronized browser speech playback when pressing Play / 3-2-1
+          hasCustomAudio = false;
+          browserTtsPlaybackActive = true;
+          $('audioFileName').textContent = 'TTS အသင့်ဖြစ်: Browser Voice + Exact SRT Sync';
+        }
+
+        if (!cues.length) return;
+
+        generatedSrtString = buildSrtStringFromCues(cues);
+        applyParsedSrtCues(cues, 'Auto_Voice.srt');
+        demoProgress = 0;
+        goToStage(-2, false);
+
+        setTtsProgress(true, '✓ SRT စာတန်းဖိုင်နှင့် Sync အဆင်သင့်ဖြစ်ပါပြီ!', 100);
+        $('ttsDownloadGrid').style.display = 'grid';
+        $('downloadAudioBtn').style.display = generatedAudioBlob ? 'flex' : 'none';
+        if (!generatedAudioBlob) {
+          $('ttsDownloadGrid').style.gridTemplateColumns = '1fr';
+        } else {
+          $('ttsDownloadGrid').style.gridTemplateColumns = '1fr 1fr';
+          $('downloadAudioBtn').innerHTML = `<span>⬇️ အသံဖိုင် (.${generatedAudioExt})</span>`;
+        }
+        showToast('SRT ဖိုင်ထုတ်ပြီးပါပြီ! Play (▶) နှိပ်၍ အသံနှင့်တကွ ကြည့်ရှုနိုင်ပါပြီ');
+      }
+
+      function speakSingleUtterance(text, voice) {
+        return new Promise((resolve) => {
+          const utter = new SpeechSynthesisUtterance(text);
+          if (voice) utter.voice = voice;
+          utter.rate = state.ttsRate || 1;
+          utter.pitch = state.ttsPitch || 1;
+          utter.onend = () => resolve();
+          utter.onerror = () => resolve();
+          window.speechSynthesis.speak(utter);
+        });
       }
 
       // Tokenize Burmese + English cleanly
@@ -1430,7 +2139,7 @@
         return tokens;
       }
 
-      // Build word list & paginate (supports both exact SRT cues and plain text)
+      // Build word list & paginate
       function paginateScript() {
         const words = [];
         let wordCounter = 0;
@@ -1522,6 +2231,13 @@
         }
       }
 
+      function updateTtsEnginePanels() {
+        const eng = state.ttsEngine;
+        $('geminiTtsOptions').style.display = eng === 'gemini' ? 'flex' : 'none';
+        $('edgeTtsOptions').style.display = eng === 'edge' ? 'flex' : 'none';
+        $('browserTtsOptions').style.display = eng === 'browser' ? 'flex' : 'none';
+      }
+
       // Synthesize subtle realistic paper-turn rustle via Web Audio
       function playPageFlipSFX() {
         if (state.sfx !== 'on') return;
@@ -1559,7 +2275,6 @@
         } catch (e) {}
       }
 
-      // Render HTML for any stage index (-2 = Cover, -1 = Title, >=0 = Page)
       function renderStageHTML(idx) {
         if (idx === -2) {
           const hasImg = Boolean(state.coverImage);
@@ -1674,7 +2389,6 @@
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
       }
 
-      // Transition to a target stage index with 3D page-turn animation
       function goToStage(newIdx, animate = true) {
         const clamped = Math.max(-2, Math.min(pages.length - 1, newIdx));
         if (clamped === currentStageIndex) {
@@ -1722,7 +2436,6 @@
         updateIndicators();
       }
 
-      // Fast lightweight update for karaoke active word & phrase
       function updateKaraokeHighlight(newWordIdx, newCueIdx = -1) {
         if (newWordIdx === activeWordIndex && newCueIdx === activeCueIndex) return;
         activeWordIndex = newWordIdx;
@@ -1787,7 +2500,6 @@
         return demoProgress * demoDuration;
       }
 
-      // Exact Timestamp Sync when SRT is loaded, or smooth ratio sync when plain script is used
       function syncBookAtTime(currentSec, ratio) {
         const cues = state.srtCues;
         if (Array.isArray(cues) && cues.length > 0) {
@@ -1807,7 +2519,6 @@
             return;
           }
 
-          // Find exact cue at adjTime
           let matchedIdx = -1;
           let lastPassedIdx = -1;
           for (let i = 0; i < cues.length; i++) {
@@ -1817,6 +2528,20 @@
             }
             if (adjTime > cues[i].end) {
               lastPassedIdx = i;
+            }
+          }
+
+          // If using Browser Voice TTS replay mode, trigger speechSynthesis on cue entry
+          if (isPlaying && browserTtsPlaybackActive && matchedIdx !== -1 && matchedIdx !== lastSpokenCueIdx) {
+            lastSpokenCueIdx = matchedIdx;
+            if ('speechSynthesis' in window) {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(cues[matchedIdx].text);
+              const v = pickBestBrowserVoice(cues[matchedIdx].text);
+              if (v) u.voice = v;
+              u.rate = (state.ttsRate || 1) * (state.speed || 1);
+              u.pitch = state.ttsPitch || 1;
+              window.speechSynthesis.speak(u);
             }
           }
 
@@ -1850,7 +2575,7 @@
           return;
         }
 
-        // Fallback: Proportional Karaoke Sync (when no SRT is loaded)
+        // Proportional sync fallback
         if (ratio < 0.06) {
           activeWordIndex = -1;
           activeCueIndex = -1;
@@ -1874,7 +2599,6 @@
         updateIndicators();
       }
 
-      // Apply parsed SRT cues to state & refresh book
       function applyParsedSrtCues(cues, fileName = 'Subtitles.srt') {
         if (!cues || !cues.length) {
           showToast('SRT ဖိုင်ထဲတွင် အချိန်မှတ် (Timestamp) မတွေ့ပါ');
@@ -1882,8 +2606,8 @@
         }
         state.srtCues = cues;
         state.srtFileName = fileName;
+        generatedSrtString = buildSrtStringFromCues(cues);
 
-        // Build readable script text for the editor box
         const lines = [];
         cues.forEach((c, idx) => {
           lines.push(c.text);
@@ -1904,12 +2628,11 @@
         paginateScript();
         activeWordIndex = -1;
         activeCueIndex = -1;
+        lastSpokenCueIdx = -1;
         $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
         updateIndicators();
-        showToast(`SRT စာကြောင်း ${cues.length} ကြောင်း အတိအကျ ချိတ်ဆက်ပြီးပါပြီ`);
       }
 
-      // Connect Web Audio Analyser for uploaded audio
       function ensureAudioAnalyser() {
         if (audioSourceConnected) return;
         try {
@@ -1937,10 +2660,12 @@
         if (isPlaying) {
           isPlaying = false;
           if (hasCustomAudio) audio.pause();
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           $('playPauseBtn').textContent = '▶';
         } else {
           if (getProgressRatio() >= 0.995) {
             demoProgress = 0;
+            lastSpokenCueIdx = -1;
             if (hasCustomAudio) audio.currentTime = 0;
             goToStage(-2, false);
           }
@@ -1954,7 +2679,6 @@
         }
       }
 
-      // 3-2-1 Cinematic Countdown Start
       function startCountdownSequence() {
         const audio = $('audioPlayer');
         isPlaying = false;
@@ -1962,9 +2686,11 @@
           audio.pause();
           audio.currentTime = 0;
         }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         demoProgress = 0;
         activeWordIndex = -1;
         activeCueIndex = -1;
+        lastSpokenCueIdx = -1;
         goToStage(-2, false);
 
         document.body.classList.add('clean-mode');
@@ -2027,8 +2753,9 @@
             spectrum[i] += (val - spectrum[i]) * 0.35;
           }
         } else {
-          const energy = isPlaying ? 1.0 : 0.22;
-          const cadence = isPlaying ? (0.55 + 0.45 * Math.sin(timeSec * 5.2) * Math.cos(timeSec * 2.3)) : 0.35;
+          const isSpeakingNow = isPlaying || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking);
+          const energy = isSpeakingNow ? 1.0 : 0.22;
+          const cadence = isSpeakingNow ? (0.55 + 0.45 * Math.sin(timeSec * 5.2) * Math.cos(timeSec * 2.3)) : 0.35;
           for (let i = 0; i < 64; i++) {
             const norm = i / 64;
             const wave =
@@ -2177,7 +2904,7 @@
           vizCtx.fill();
         } else if (mode === 6) {
           const bass = spectrum[2] || 0.2;
-          if (isPlaying && Math.random() < bass * 0.9) {
+          if ((isPlaying || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking)) && Math.random() < bass * 0.9) {
             embers.push({
               x: midX + (Math.random() - 0.5) * w * 0.65,
               y: h - 14,
@@ -2395,6 +3122,16 @@
         $('karaokeColorPicker').value = state.karaokeColor;
         $('sfxSelect').value = state.sfx;
         $('speedSelect').value = String(state.speed);
+
+        $('ttsEngineSelect').value = state.ttsEngine || 'browser';
+        $('geminiApiKeyInput').value = state.geminiApiKey || '';
+        $('geminiVoiceSelect').value = state.geminiVoice || 'Aoede';
+        $('edgeWorkerUrlInput').value = state.edgeWorkerUrl || '';
+        $('edgeVoiceSelect').value = state.edgeVoice || 'my-MM-NilarNeural';
+        $('ttsRateSelect').value = String(state.ttsRate || 1);
+        $('ttsPitchSelect').value = String(state.ttsPitch || 1);
+
+        updateTtsEnginePanels();
         updateSrtUI();
       }
 
@@ -2426,10 +3163,12 @@
           isPlaying = false;
           $('playPauseBtn').textContent = '▶';
           demoProgress = 0;
+          lastSpokenCueIdx = -1;
           if (hasCustomAudio) {
             $('audioPlayer').pause();
             $('audioPlayer').currentTime = 0;
           }
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           activeWordIndex = -1;
           activeCueIndex = -1;
           goToStage(-2, true);
@@ -2443,6 +3182,7 @@
         $('progressSlider').addEventListener('input', (e) => {
           const ratio = parseInt(e.target.value, 10) / 1000;
           const audio = $('audioPlayer');
+          lastSpokenCueIdx = -1;
           if (hasCustomAudio && audio.duration && !isNaN(audio.duration)) {
             audio.currentTime = ratio * audio.duration;
             syncBookAtTime(audio.currentTime, ratio);
@@ -2450,6 +3190,63 @@
             demoProgress = ratio;
             syncBookAtTime(demoProgress * demoDuration, ratio);
           }
+        });
+
+        // TTS Controls
+        $('ttsEngineSelect').addEventListener('change', (e) => {
+          state.ttsEngine = e.target.value;
+          saveState();
+          updateTtsEnginePanels();
+        });
+        $('geminiApiKeyInput').addEventListener('input', (e) => {
+          state.geminiApiKey = e.target.value;
+          saveState();
+        });
+        $('geminiVoiceSelect').addEventListener('change', (e) => {
+          state.geminiVoice = e.target.value;
+          saveState();
+        });
+        $('edgeWorkerUrlInput').addEventListener('input', (e) => {
+          state.edgeWorkerUrl = e.target.value;
+          saveState();
+        });
+        $('edgeVoiceSelect').addEventListener('change', (e) => {
+          state.edgeVoice = e.target.value;
+          saveState();
+        });
+        $('browserVoiceSelect').addEventListener('change', (e) => {
+          state.browserVoiceURI = e.target.value;
+          saveState();
+        });
+        $('ttsRateSelect').addEventListener('change', (e) => {
+          state.ttsRate = parseFloat(e.target.value);
+          saveState();
+        });
+        $('ttsPitchSelect').addEventListener('change', (e) => {
+          state.ttsPitch = parseFloat(e.target.value);
+          saveState();
+        });
+
+        $('generateTtsBtn').addEventListener('click', runTtsAndSrtGeneration);
+        $('stopTtsGenBtn').addEventListener('click', () => {
+          ttsAbortFlag = true;
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          setTtsProgress(false);
+          showToast('TTS ထုတ်ယူမှု ရပ်တန့်လိုက်ပါပြီ');
+        });
+
+        $('downloadAudioBtn').addEventListener('click', () => {
+          if (!generatedAudioBlob) return;
+          const safeName = (state.bookTitle || 'audiobook').replace(/[^a-zA-Z0-9\u1000-\u109F_-]+/g, '_');
+          triggerBlobDownload(generatedAudioBlob, `${safeName}.${generatedAudioExt}`);
+        });
+
+        $('downloadSrtBtn').addEventListener('click', () => {
+          const srtOut = generatedSrtString || (state.srtCues && state.srtCues.length ? buildSrtStringFromCues(state.srtCues) : '');
+          if (!srtOut) return;
+          const safeName = (state.bookTitle || 'audiobook').replace(/[^a-zA-Z0-9\u1000-\u109F_-]+/g, '_');
+          const srtBlob = new Blob([srtOut], { type: 'application/x-subrip;charset=utf-8' });
+          triggerBlobDownload(srtBlob, `${safeName}.srt`);
         });
 
         // Audio File Upload
@@ -2460,6 +3257,7 @@
           const audio = $('audioPlayer');
           audio.src = url;
           hasCustomAudio = true;
+          browserTtsPlaybackActive = false;
           isPlaying = false;
           $('playPauseBtn').textContent = '▶';
           $('audioFileName').textContent = 'ရွေးထားသောဖိုင်: ' + file.name;
@@ -2477,6 +3275,7 @@
           reader.onload = () => {
             const cues = parseSRT(String(reader.result || ''));
             applyParsedSrtCues(cues, file.name);
+            showToast(`SRT စာကြောင်း ${cues.length} ကြောင်း ချိတ်ဆက်ပြီးပါပြီ`);
           };
           reader.readAsText(file, 'utf-8');
           e.target.value = '';
@@ -2486,6 +3285,7 @@
           state.srtCues = [];
           state.srtFileName = '';
           state.srtOffset = 0;
+          browserTtsPlaybackActive = false;
           saveState();
           updateSrtUI();
           paginateScript();
@@ -2536,7 +3336,6 @@
           $(id).addEventListener('input', (e) => {
             state[key] = e.target.value;
             if (key === 'script') {
-              // Detect if user pasted raw SRT timestamps directly into the script box
               const looksLikeSrt = /\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}\s*-->\s*\d{1,2}:\d{2}/.test(state.script);
               $('parsePastedSrtBtn').style.display = looksLikeSrt ? 'flex' : 'none';
               if (state.srtCues && state.srtCues.length > 0) {
@@ -2563,6 +3362,7 @@
         $('parsePastedSrtBtn').addEventListener('click', () => {
           const cues = parseSRT($('scriptInput').value);
           applyParsedSrtCues(cues, 'Pasted.srt');
+          showToast(`SRT စာကြောင်း ${cues.length} ကြောင်း ချိတ်ဆက်ပြီးပါပြီ`);
         });
 
         $('fontStyleSelect').addEventListener('change', (e) => {
@@ -2631,7 +3431,6 @@
           }
         });
 
-        // Online/Offline Status
         const updateNet = () => {
           const dot = $('netStatusDot');
           if (navigator.onLine) dot.classList.remove('offline');
@@ -2642,6 +3441,11 @@
         updateNet();
 
         window.addEventListener('resize', resizeCanvases);
+      }
+
+      if ('speechSynthesis' in window) {
+        populateBrowserVoices();
+        window.speechSynthesis.onvoiceschanged = populateBrowserVoices;
       }
 
       if ('serviceWorker' in navigator) {

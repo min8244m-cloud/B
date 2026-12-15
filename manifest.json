@@ -1,0 +1,19 @@
+{
+  "name": "Audiobook Reels Studio",
+  "short_name": "Book Studio",
+  "description": "3D Animated Audiobook & Karaoke Reels Studio with 10 Audio Visualizers",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0806",
+  "theme_color": "#0a0806",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Audiobook Reels Studio — 3D Book & Karaoke</title>
+
+  <!-- PWA Manifest & Theme -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a0806" />
+
+  <!-- iOS / iPhone Full-Screen Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Book Studio" />
+  <link rel="apple-touch-icon" href="icon.png" />
+
+  <!-- Google Fonts for Burmese & Classic Book Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&family=Padauk:wght@400;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #0a0806;
+      --bg-radial: #18110c;
+      --cover-bg: #3b0e12;
+      --cover-border: rgba(212, 175, 110, 0.35);
+      --cover-text: #d8cfc4;
+      --paper-bg: #f4ebd9;
+      --paper-edge: #dfd2b8;
+      --ink-color: #241d17;
+      --karaoke-active: #b8332a;
+      --karaoke-glow: rgba(184, 51, 42, 0.16);
+      --gold-accent: #d4af37;
+      --font-book: 'Noto Serif Myanmar', 'Playfair Display', Georgia, serif;
+      --font-size-book: 17px;
+      --line-height-book: 1.85;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 12px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, var(--bg-radial) 0%, var(--bg-dark) 78%);
+      color: #f3ede4;
+      font-family: 'Noto Sans Myanmar', 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    /* Ambient Dust Canvas */
+    #dustCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Main 9:16 Reels Stage */
+    .reels-stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: calc(var(--safe-top) + 6px);
+      padding-bottom: calc(var(--safe-bottom) + 8px);
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+
+    /* Top Bar Controls */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .glass-btn {
+      background: rgba(24, 20, 18, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f5efe6;
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .glass-btn:active {
+      transform: scale(0.95);
+    }
+
+    .glass-btn.gold {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.26), rgba(168, 120, 32, 0.22));
+      border-color: rgba(212, 175, 55, 0.5);
+      color: #f9e29c;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Clean Record Mode */
+    body.clean-mode .top-bar,
+    body.clean-mode .bottom-bar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    body.clean-mode .bottom-bar {
+      transform: translateY(8px);
+    }
+
+    .exit-clean-tap {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 160px;
+      height: 36px;
+      z-index: 60;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    body.clean-mode .exit-clean-tap {
+      display: block;
+    }
+
+    /* 3D Book Wrapper */
+    .book-arena {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      max-height: 73vh;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2000px;
+      margin: 6px 0 4px 0;
+    }
+
+    .book-3d {
+      position: relative;
+      width: min(88vw, 375px);
+      height: min(69vh, 560px);
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 26px 38px rgba(0, 0, 0, 0.78));
+    }
+
+    /* Stacked Paper Thickness on Right Edge */
+    .book-pages-stack {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      right: -7px;
+      width: 10px;
+      background: repeating-linear-gradient(
+        to right,
+        var(--paper-bg) 0px,
+        var(--paper-bg) 1.5px,
+        var(--paper-edge) 1.5px,
+        var(--paper-edge) 3px
+      );
+      border-radius: 0 5px 5px 0;
+      box-shadow: inset -2px 0 4px rgba(0,0,0,0.22);
+      z-index: 1;
+    }
+
+    /* Base Page Surface */
+    .book-sheet {
+      position: absolute;
+      inset: 0;
+      border-radius: 5px 12px 12px 5px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      z-index: 2;
+    }
+
+    /* Hardcover View */
+    .cover-face {
+      background-color: var(--cover-bg);
+      background-size: cover;
+      background-position: center;
+      color: var(--cover-text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 26px 24px 22px 32px;
+      border-radius: 5px 12px 12px 5px;
+      box-shadow:
+        inset 16px 0 24px rgba(0, 0, 0, 0.45),
+        inset -2px 0 6px rgba(255, 255, 255, 0.14),
+        inset 0 2px 4px rgba(255, 255, 255, 0.12);
+    }
+
+    /* Spine Groove & Embossed Border */
+    .cover-spine-groove {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 16px;
+      width: 3px;
+      background: linear-gradient(to right, rgba(0,0,0,0.55), rgba(255,255,255,0.12), rgba(0,0,0,0.4));
+      pointer-events: none;
+    }
+
+    .cover-emboss-frame {
+      position: absolute;
+      inset: 12px 12px 12px 24px;
+      border: 1.5px solid var(--cover-border);
+      border-radius: 3px 8px 8px 3px;
+      pointer-events: none;
+    }
+
+    .cover-emboss-frame::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 0.75px solid var(--cover-border);
+      border-radius: 2px 6px 6px 2px;
+      opacity: 0.65;
+    }
+
+    .cover-overlay-tint {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 8, 6, 0.25) 0%, rgba(10, 8, 6, 0.42) 55%, rgba(10, 8, 6, 0.65) 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .cover-face.has-custom-img .cover-overlay-tint {
+      opacity: 1;
+    }
+
+    .cover-top-badge {
+      position: relative;
+      z-index: 2;
+      width: 34px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(212, 175, 110, 0.55);
+      margin-top: 6px;
+    }
+
+    .cover-center {
+      position: relative;
+      z-index: 2;
+      margin: auto 0;
+      text-align: left;
+    }
+
+    .cover-title-text {
+      font-family: 'Playfair Display', 'Noto Serif Myanmar', serif;
+      font-size: clamp(23px, 6.2vw, 31px);
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      color: var(--cover-text);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      word-break: break-word;
+    }
+
+    .cover-bottom-meta {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cover-author-text {
+      font-family: 'Playfair Display', 'Noto Serif Myanmar', serif;
+      font-size: 14px;
+      letter-spacing: 0.03em;
+      opacity: 0.88;
+    }
+
+    .cover-brand-seal {
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      opacity: 0.52;
+      margin-top: 4px;
+    }
+
+    /* Inner Paper Page Styling */
+    .paper-face {
+      background-color: var(--paper-bg);
+      color: var(--ink-color);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px 14px 26px;
+      box-shadow:
+        inset 18px 0 26px rgba(45, 32, 16, 0.14),
+        inset -2px 0 5px rgba(0, 0, 0, 0.08);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Subtle Paper Grain */
+    .paper-face::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(120, 95, 60, 0.045) 1px, transparent 0);
+      background-size: 14px 14px;
+      pointer-events: none;
+    }
+
+    /* Crimson Satin Ribbon Bookmark */
+    .ribbon-bookmark {
+      position: absolute;
+      top: -2px;
+      right: 18px;
+      width: 15px;
+      height: 36px;
+      background: linear-gradient(135deg, #9e1b1b 0%, #6e1010 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Half-Title / Intro Page */
+    .title-page-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px 8px;
+    }
+
+    .tp-category {
+      font-size: 10.5px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      opacity: 0.62;
+      line-height: 1.6;
+      max-width: 92%;
+    }
+
+    .tp-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 14px 0 22px 0;
+      width: 72%;
+      opacity: 0.75;
+    }
+
+    .tp-ornament span.line {
+      flex: 1;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.28;
+    }
+
+    .tp-ornament span.diamond {
+      width: 7px;
+      height: 7px;
+      background: #8b2626;
+      transform: rotate(45deg);
+    }
+
+    .tp-main-title {
+      font-family: 'Playfair Display', 'Noto Serif Myanmar', serif;
+      font-size: clamp(22px, 5.8vw, 28px);
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 14px;
+    }
+
+    .tp-divider-short {
+      width: 38px;
+      height: 1.5px;
+      background: currentColor;
+      opacity: 0.3;
+      margin: 6px auto 14px auto;
+    }
+
+    .tp-author {
+      font-family: 'Playfair Display', 'Noto Serif Myanmar', serif;
+      font-size: 14px;
+      opacity: 0.75;
+      margin-bottom: 22px;
+    }
+
+    .tp-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: #8b2626;
+      margin-bottom: 6px;
+    }
+
+    .tp-sub-meta {
+      font-size: 11px;
+      opacity: 0.58;
+    }
+
+    /* Running Header & Content Page */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10px;
+      opacity: 0.55;
+      padding-bottom: 7px;
+      padding-right: 22px;
+      border-bottom: 1px solid rgba(120, 95, 65, 0.22);
+      margin-bottom: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .page-header span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chapter-banner {
+      font-family: var(--font-book);
+      font-size: calc(var(--font-size-book) * 0.96);
+      font-weight: 700;
+      color: #8b2626;
+      line-height: 1.55;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(139, 38, 38, 0.25);
+    }
+
+    .karaoke-body {
+      flex: 1;
+      font-family: var(--font-book);
+      font-size: var(--font-size-book);
+      line-height: var(--line-height-book);
+      color: var(--ink-color);
+      overflow: hidden;
+      word-wrap: break-word;
+    }
+
+    .k-word {
+      display: inline;
+      border-radius: 4px;
+      padding: 1px 0;
+      transition: color 0.14s ease, background-color 0.14s ease, text-shadow 0.14s ease;
+    }
+
+    .k-word.spoken {
+      opacity: 0.88;
+    }
+
+    .k-word.active {
+      color: var(--karaoke-active);
+      background-color: var(--karaoke-glow);
+      font-weight: 700;
+      text-shadow: 0 0 12px var(--karaoke-glow);
+      padding: 1px 3px;
+      margin: 0 -1px;
+    }
+
+    .page-footer {
+      text-align: center;
+      font-size: 10.5px;
+      opacity: 0.55;
+      padding-top: 6px;
+    }
+
+    /* 3D Flipping Leaf Overlay */
+    .flip-leaf {
+      position: absolute;
+      inset: 0;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      z-index: 15;
+      border-radius: 5px 12px 12px 5px;
+    }
+
+    .flip-leaf.animating {
+      animation: pageTurnForward 0.72s cubic-bezier(0.36, 0.06, 0.22, 1) forwards;
+    }
+
+    .flip-leaf.animating-reverse {
+      animation: pageTurnBackward 0.72s cubic-bezier(0.36, 0.06, 0.22, 1) forwards;
+    }
+
+    .flip-leaf-front,
+    .flip-leaf-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 5px 12px 12px 5px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    .flip-leaf-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(to left, #e6d8be 0%, #f4ebd9 35%, #dfd0b4 100%);
+      box-shadow: inset 12px 0 24px rgba(0,0,0,0.18);
+    }
+
+    .flip-leaf-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        rgba(0, 0, 0, 0.18) 0%,
+        rgba(255, 255, 255, 0.35) 45%,
+        rgba(0, 0, 0, 0.28) 100%
+      );
+      pointer-events: none;
+    }
+
+    @keyframes pageTurnForward {
+      0% {
+        transform: rotateY(0deg);
+        box-shadow: -4px 10px 25px rgba(0,0,0,0.3);
+      }
+      50% {
+        transform: rotateY(-92deg);
+        box-shadow: -18px 18px 40px rgba(0,0,0,0.55);
+      }
+      100% {
+        transform: rotateY(-180deg);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      }
+    }
+
+    @keyframes pageTurnBackward {
+      0% {
+        transform: rotateY(-180deg);
+      }
+      50% {
+        transform: rotateY(-88deg);
+        box-shadow: -18px 18px 40px rgba(0,0,0,0.55);
+      }
+      100% {
+        transform: rotateY(0deg);
+      }
+    }
+
+    /* Tap Zones on Book for Manual Flip */
+    .book-tap-left,
+    .book-tap-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 32%;
+      z-index: 12;
+      cursor: pointer;
+    }
+    .book-tap-left { left: 0; }
+    .book-tap-right { right: 0; }
+
+    /* Cinematic 3-2-1 Countdown Overlay */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .countdown-overlay.active {
+      display: flex;
+    }
+
+    .countdown-num {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 92px;
+      font-weight: 700;
+      color: #fff8eb;
+      text-shadow: 0 0 28px rgba(255, 224, 150, 0.85), 0 6px 24px rgba(0, 0, 0, 0.85);
+      animation: pulseCount 0.85s ease-out infinite;
+    }
+
+    @keyframes pulseCount {
+      0% { transform: scale(0.75); opacity: 0; }
+      35% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(0.96); opacity: 0.25; }
+    }
+
+    /* Visualizer Dock Beneath Book */
+    .visualizer-dock {
+      width: min(92vw, 400px);
+      height: 76px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      z-index: 5;
+    }
+
+    #vizCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Bottom Playback & Scrubber Bar */
+    .bottom-bar {
+      width: min(92vw, 400px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: rgba(243, 237, 228, 0.72);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scrubber-row input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      outline: none;
+    }
+
+    .scrubber-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #e8c776;
+      box-shadow: 0 0 10px rgba(232, 199, 118, 0.75);
+      cursor: pointer;
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .ctrl-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f3ede4;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .play-main-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #e5c168 0%, #b5862a 100%);
+      color: #140f08;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.42);
+      cursor: pointer;
+    }
+
+    /* Slide-Out Top-Left Menu Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .menu-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(88vw, 370px);
+      background: rgba(18, 15, 13, 0.96);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 50;
+      transform: translateX(-102%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .menu-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f4d58d;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+
+    .status-dot.offline {
+      background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 28px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e7c778;
+      letter-spacing: 0.02em;
+    }
+
+    /* 10 Visualizer Grid */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .viz-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 9px;
+      text-align: left;
+      color: #e8e1d7;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .viz-chip.active {
+      background: rgba(212, 175, 55, 0.2);
+      border-color: #d4af37;
+      color: #fff2c6;
+      font-weight: 700;
+    }
+
+    .viz-chip small {
+      display: block;
+      font-size: 10px;
+      opacity: 0.65;
+      margin-top: 2px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-group label {
+      font-size: 11.5px;
+      color: rgba(243, 237, 228, 0.78);
+    }
+
+    .field-input,
+    .field-textarea,
+    .field-select {
+      width: 100%;
+      background: rgba(10, 8, 6, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #f6f1e9;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field-textarea {
+      min-height: 115px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .swatch-btn.active {
+      border-color: #f4d58d;
+      transform: scale(1.14);
+      box-shadow: 0 0 10px rgba(244, 213, 141, 0.6);
+    }
+
+    .file-upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px dashed rgba(212, 175, 55, 0.5);
+      background: rgba(212, 175, 55, 0.08);
+      color: #f6df9b;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: rgba(24, 20, 18, 0.92);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: #f9e7b2;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dustCanvas"></canvas>
+
+  <!-- Hidden Audio Element -->
+  <audio id="audioPlayer" crossorigin="anonymous" preload="auto"></audio>
+
+  <!-- Tap top edge to exit Clean Record Mode -->
+  <button id="exitCleanTap" class="exit-clean-tap" title="Exit Clean Mode"></button>
+
+  <!-- Main 9:16 Reels Stage -->
+  <main class="reels-stage">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button id="openMenuBtn" class="glass-btn" aria-label="Menu">
+        <span>☰</span>
+        <span>Menu & Visualizer</span>
+      </button>
+
+      <div class="top-actions">
+        <button id="countdownBtn" class="glass-btn gold" title="3-2-1 Countdown Start">
+          <span>🎬 3-2-1</span>
+        </button>
+        <button id="cleanModeBtn" class="glass-btn" title="Clean Record Mode">
+          <span>📷</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3D Book Arena -->
+    <section class="book-arena" id="bookArena">
+      <div class="book-3d" id="book3d">
+        <div class="book-pages-stack"></div>
+
+        <!-- Active Page Surface -->
+        <div class="book-sheet" id="activeSheet"></div>
+
+        <!-- 3D Flipping Leaf -->
+        <div class="flip-leaf" id="flipLeaf" style="display:none;">
+          <div class="flip-leaf-front" id="flipFront"></div>
+          <div class="flip-leaf-back"></div>
+          <div class="flip-leaf-sheen"></div>
+        </div>
+
+        <!-- Left / Right Manual Page Flip Tap Zones -->
+        <div class="book-tap-left" id="tapPrevPage" title="Previous Page"></div>
+        <div class="book-tap-right" id="tapNextPage" title="Next Page"></div>
+
+        <!-- 3-2-1 Countdown Overlay -->
+        <div class="countdown-overlay" id="countdownOverlay">
+          <div class="countdown-num" id="countdownNum">3</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10-Mode Real-Time Audio Visualizer Beneath Book -->
+    <section class="visualizer-dock">
+      <canvas id="vizCanvas"></canvas>
+    </section>
+
+    <!-- Bottom Progress & Transport Controls -->
+    <footer class="bottom-bar">
+      <div class="scrubber-row">
+        <span id="pageIndicator">Cover</span>
+        <input type="range" id="progressSlider" min="0" max="1000" value="0" />
+        <span id="percentIndicator">0%</span>
+      </div>
+      <div class="transport-row">
+        <button id="resetBookBtn" class="ctrl-pill" title="Restart from Cover">⏮ Cover</button>
+        <button id="prevPageBtn" class="ctrl-pill">◀ ရှေ့စာမျက်နှာ</button>
+        <button id="playPauseBtn" class="play-main-btn" aria-label="Play or Pause">▶</button>
+        <button id="nextPageBtn" class="ctrl-pill">နောက်စာမျက်နှာ ▶</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Slide-out Top-Left Menu Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="menu-drawer" id="menuDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <span class="status-dot" id="netStatusDot"></span>
+        <span>Audiobook Studio</span>
+      </div>
+      <button id="closeMenuBtn" class="glass-btn" style="padding:5px 11px;">✕ ပိတ်မည်</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- 1. 10 Audio Visualizers -->
+      <div class="section-card">
+        <div class="section-label">၁။ Visualizer ၁၀ မျိုး ရွေးချယ်ရန်</div>
+        <div class="viz-grid" id="vizGrid"></div>
+      </div>
+
+      <!-- 2. Audio Upload & Demo Mode -->
+      <div class="section-card">
+        <div class="section-label">၂။ အသံဖိုင်ထည့်ရန် (Audio & Sync)</div>
+        <label class="file-upload-btn" for="audioFileInput">
+          <span>🎵 အသံဖိုင်ရွေးမည် (MP3 / WAV / M4A)</span>
+        </label>
+        <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" />
+        <div id="audioFileName" style="font-size:11px; opacity:0.72; text-align:center;">
+          လက်ရှိ: Demo Ambient Mode (အသံဖိုင်မထည့်ရသေးပါ)
+        </div>
+        <div class="row-2">
+          <div class="field-group">
+            <label>အမြန်နှုန်း (Speed)</label>
+            <select id="speedSelect" class="field-select">
+              <option value="0.85">0.85x နှေးနှေး</option>
+              <option value="1" selected>1.0x ပုံမှန်</option>
+              <option value="1.15">1.15x အနည်းငယ်မြန်</option>
+              <option value="1.3">1.3x မြန်မြန်</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>စာရွက်လှန်အသံ (SFX)</label>
+            <select id="sfxSelect" class="field-select">
+              <option value="on" selected>ဖွင့်ထားမည် (On)</option>
+              <option value="off">ပိတ်ထားမည် (Off)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Book Details & Cover -->
+      <div class="section-card">
+        <div class="section-label">၃။ စာအုပ်အမည်၊ စာရေးဆရာနှင့် မျက်နှာဖုံး</div>
+        <div class="field-group">
+          <label>စာအုပ်အမည် (Book Title)</label>
+          <input type="text" id="bookTitleInput" class="field-input" value="Nonviolent Communication" />
+        </div>
+        <div class="row-2">
+          <div class="field-group">
+            <label>စာရေးဆရာ (Author)</label>
+            <input type="text" id="bookAuthorInput" class="field-input" value="Marshall Rosenberg" />
+          </div>
+          <div class="field-group">
+            <label>အောက်ခြေတံဆိပ် (Brand)</label>
+            <input type="text" id="bookBrandInput" class="field-input" value="သုတ ရပ်ဝန်း" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label>ခေါင်းစဉ်ငယ် (Category / Subtitle)</label>
+          <input type="text" id="bookCategoryInput" class="field-input" value="FRIENDS & COMMUNICATION · ပေါင်းသင်းဆက်ဆံရေးနှင့် စကားပြောစွမ်းရည်" />
+        </div>
+        <div class="field-group">
+          <label>အနှစ်ချုပ်စာတန်း (Title Page Badge)</label>
+          <input type="text" id="bookBadgeInput" class="field-input" value="အနှစ်ချုပ် Deep Dive" />
+        </div>
+        <div class="field-group">
+          <label>အခန်းခေါင်းစဉ် (Chapter Header)</label>
+          <input type="text" id="chapterTitleInput" class="field-input" value="အခန်း — နယ်သာလန် ပေတံတစ်ချောင်းနှင့် ဆက်သွယ်မှုဘာသာစကား" />
+        </div>
+
+        <label class="file-upload-btn" for="coverFileInput">
+          <span>🖼️ စာအုပ်မျက်နှာဖုံးပုံ ထည့်မည် (Upload Cover)</span>
+        </label>
+        <input type="file" id="coverFileInput" accept="image/*" style="display:none;" />
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; opacity:0.75;">အဖုံးအရောင် ရွေးရန်:</span>
+          <button id="clearCoverImgBtn" class="ctrl-pill" style="padding:3px 9px; font-size:10.5px;">ပုံဖယ်ရှားမည်</button>
+        </div>
+        <div class="swatch-row" id="coverSwatches"></div>
+      </div>
+
+      <!-- 4. Karaoke Script Editor -->
+      <div class="section-card">
+        <div class="section-label">၄။ စာသားထည့်ရန် (Karaoke Script)</div>
+        <textarea id="scriptInput" class="field-textarea" placeholder="ဒီနေရာမှာ စာသားထည့်ပါ...">Marshall Rosenberg ရဲ့ အကြမ်းမဖက်ဆက်သွယ်ရေး (Nonviolent Communication) ဟာ လူတွေ အချင်းချင်း စကားပြောဆိုကြရင်း ဖြစ်လာတဲ့ နာကျင်မှု၊ ပဋိပက္ခတွေနဲ့ အထီးကျန်မှုတွေကို ဖြေရှင်းဖို့ ရည်ရွယ်ပါတယ်။
+
+ကျွန်တော်တို့ နေ့စဉ်ပြောဆိုနေတဲ့ စကားလုံးတွေထဲမှာ တစ်ဖက်သားကို အပြစ်တင်တာ၊ ဝေဖန်အကဲဖြတ်တာနဲ့ နှိုင်းယှဉ်တာတွေ မသိလိုက်ဘဲ ပါဝင်နေတတ်ပါတယ်။ အဲဒီလို ပြောဆိုမှုတွေက လူတွေကြားထဲမှာ မမြင်ရတဲ့ တံတိုင်းကြီးတစ်ခုလို ခြားနားသွားစေပါတယ်။
+
+တကယ်တော့ လူတိုင်းရဲ့ ဒေါသနဲ့ နာကျင်မှုတွေရဲ့ နောက်ကွယ်မှာ မပြည့်ဝသေးတဲ့ လိုအပ်ချက် (Needs) လေးတွေ ရှိနေတတ်ပါတယ်။ တစ်ဖက်လူရဲ့ အပြုအမူကို အပြစ်မတင်ဘဲ သူ့ရဲ့ ခံစားချက်နဲ့ လိုအပ်ချက်ကို နားထောင်ပေးနိုင်ရင် ဆက်ဆံရေးတိုင်းဟာ နွေးထွေးလှပလာမှာ ဖြစ်ပါတယ်။</textarea>
+      </div>
+
+      <!-- 5. Font & Paper Styling -->
+      <div class="section-card">
+        <div class="section-label">၅။ စာလုံးပုံစံ၊ အရွယ်အစားနှင့် စာရွက်အရောင်</div>
+        <div class="field-group">
+          <label>စာလုံးပုံစံ (Font Style)</label>
+          <select id="fontStyleSelect" class="field-select">
+            <option value="'Noto Serif Myanmar', 'Playfair Display', serif" selected>Noto Serif Myanmar (စာပေစတိုင်)</option>
+            <option value="'Padauk', sans-serif">Padauk (ခေတ်မီရှင်းလင်း)</option>
+            <option value="'Noto Sans Myanmar', sans-serif">Noto Sans Myanmar (ခေတ်သစ်)</option>
+            <option value="'Playfair Display', Georgia, serif">Playfair Display (Classic)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>စာလုံးအရွယ်အစား (Font Size): <span id="fontSizeVal">17px</span></label>
+          <input type="range" id="fontSizeRange" min="14" max="24" value="17" />
+        </div>
+        <div class="row-2">
+          <div class="field-group">
+            <label>စာသားအရောင် (Text)</label>
+            <input type="color" id="inkColorPicker" value="#241d17" style="width:100%; height:34px; border:none; background:none;" />
+          </div>
+          <div class="field-group">
+            <label>Karaoke အရောင်</label>
+            <input type="color" id="karaokeColorPicker" value="#b8332a" style="width:100%; height:34px; border:none; background:none;" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label>စာအုပ်စာရွက်အရောင် (Paper Color)</label>
+          <div class="swatch-row" id="paperSwatches"></div>
+        </div>
+      </div>
+
+      <!-- 6. App Install & Reset -->
+      <div class="section-card">
+        <div class="section-label">၆။ App Install နှင့် သိမ်းဆည်းမှု</div>
+        <button id="installAppBtn" class="file-upload-btn" style="border-style:solid;">
+          <span>📲 ဖုန်းထဲသို့ App အဖြစ် Install လုပ်မည်</span>
+        </button>
+        <button id="resetAllBtn" class="ctrl-pill" style="justify-content:center; width:100%;">
+          ↺ မူလ Setting အတိုင်း ပြန်ထားမည်
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'audiobook_reels_studio_v2';
+
+      const VISUALIZERS = [
+        { id: 0, name: '01. Luxury Gold Bars', sub: 'ရွှေရောင် Equalizer ဘား' },
+        { id: 1, name: '02. Neon Silk Wave', sub: 'ပိုးသားလှိုင်းလုံးများ' },
+        { id: 2, name: '03. Aurora Spectrum', sub: 'ဥတ္တရအလင်းတန်း' },
+        { id: 3, name: '04. Cyberpunk Pulse', sub: 'ဆိုက်ဘာပန့်ခ် လှိုင်း' },
+        { id: 4, name: '05. Starlight Orbit', sub: 'ကြယ်တာရာ စက်ဝိုင်း' },
+        { id: 5, name: '06. Liquid Mercury', sub: 'ပြဒါးရည် လှိုင်း' },
+        { id: 6, name: '07. Ember Sparks', sub: 'မီးပွားလေးများ' },
+        { id: 7, name: '08. Soundwave DNA', sub: 'DNA အသံလှိုင်း' },
+        { id: 8, name: '09. Minimalist Dots', sub: 'အစက်အပြောက်လှိုင်း' },
+        { id: 9, name: '10. Prismatic Mirror', sub: 'သက်တံရောင် မှန်ပြင်' }
+      ];
+
+      const COVER_PRESETS = [
+        { name: 'Royal Burgundy', bg: '#3b0e12', text: '#d8cfc4', border: 'rgba(212, 175, 110, 0.38)' },
+        { name: 'Midnight Navy', bg: '#101d36', text: '#e2e8f0', border: 'rgba(147, 197, 253, 0.35)' },
+        { name: 'Emerald Forest', bg: '#0f2c23', text: '#e3dfd3', border: 'rgba(212, 175, 110, 0.42)' },
+        { name: 'Obsidian Gold', bg: '#151417', text: '#f3d88c', border: 'rgba(234, 194, 96, 0.45)' },
+        { name: 'Espresso Leather', bg: '#2c1a12', text: '#eadbc8', border: 'rgba(214, 176, 132, 0.38)' },
+        { name: 'Classic Plum', bg: '#2b1329', text: '#f0dfec', border: 'rgba(232, 180, 216, 0.35)' }
+      ];
+
+      const PAPER_PRESETS = [
+        { name: 'Warm Ivory', bg: '#f4ebd9', edge: '#dfd2b8', ink: '#241d17' },
+        { name: 'Vintage Parchment', bg: '#eadbc0', edge: '#d3be9a', ink: '#2b2016' },
+        { name: 'Pure Cream', bg: '#fcfaf5', edge: '#e6e0d4', ink: '#1e1c1a' },
+        { name: 'Soft Sage', bg: '#e6ede6', edge: '#cbd7cb', ink: '#1a261d' },
+        { name: 'Midnight Dark', bg: '#181a24', edge: '#262938', ink: '#ece7dc' }
+      ];
+
+      const DEFAULT_STATE = {
+        vizIndex: 0,
+        bookTitle: 'Nonviolent Communication',
+        bookAuthor: 'Marshall Rosenberg',
+        bookBrand: 'သုတ ရပ်ဝန်း',
+        bookCategory: 'FRIENDS & COMMUNICATION · ပေါင်းသင်းဆက်ဆံရေးနှင့် စကားပြောစွမ်းရည်',
+        bookBadge: 'အနှစ်ချုပ် Deep Dive',
+        chapterTitle: 'အခန်း — နယ်သာလန် ပေတံတစ်ချောင်းနှင့် ဆက်သွယ်မှုဘာသာစကား',
+        script: `Marshall Rosenberg ရဲ့ အကြမ်းမဖက်ဆက်သွယ်ရေး (Nonviolent Communication) ဟာ လူတွေ အချင်းချင်း စကားပြောဆိုကြရင်း ဖြစ်လာတဲ့ နာကျင်မှု၊ ပဋိပက္ခတွေနဲ့ အထီးကျန်မှုတွေကို ဖြေရှင်းဖို့ ရည်ရွယ်ပါတယ်။
+
+ကျွန်တော်တို့ နေ့စဉ်ပြောဆိုနေတဲ့ စကားလုံးတွေထဲမှာ တစ်ဖက်သားကို အပြစ်တင်တာ၊ ဝေဖန်အကဲဖြတ်တာနဲ့ နှိုင်းယှဉ်တာတွေ မသိလိုက်ဘဲ ပါဝင်နေတတ်ပါတယ်။ အဲဒီလို ပြောဆိုမှုတွေက လူတွေကြားထဲမှာ မမြင်ရတဲ့ တံတိုင်းကြီးတစ်ခုလို ခြားနားသွားစေပါတယ်။
+
+တကယ်တော့ လူတိုင်းရဲ့ ဒေါသနဲ့ နာကျင်မှုတွေရဲ့ နောက်ကွယ်မှာ မပြည့်ဝသေးတဲ့ လိုအပ်ချက် (Needs) လေးတွေ ရှိနေတတ်ပါတယ်။ တစ်ဖက်လူရဲ့ အပြုအမူကို အပြစ်မတင်ဘဲ သူ့ရဲ့ ခံစားချက်နဲ့ လိုအပ်ချက်ကို နားထောင်ပေးနိုင်ရင် ဆက်ဆံရေးတိုင်းဟာ နွေးထွေးလှပလာမှာ ဖြစ်ပါတယ်။`,
+        fontStyle: "'Noto Serif Myanmar', 'Playfair Display', serif",
+        fontSize: 17,
+        inkColor: '#241d17',
+        karaokeColor: '#b8332a',
+        coverBg: '#3b0e12',
+        coverText: '#d8cfc4',
+        coverBorder: 'rgba(212, 175, 110, 0.38)',
+        coverImage: '',
+        paperBg: '#f4ebd9',
+        paperEdge: '#dfd2b8',
+        sfx: 'on',
+        speed: 1
+      };
+
+      let state = { ...DEFAULT_STATE };
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          state = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+        }
+      } catch (e) {}
+
+      function saveState() {
+        try {
+          const copy = { ...state };
+          if (copy.coverImage && copy.coverImage.length > 1500000) {
+            copy.coverImage = '';
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+        } catch (e) {}
+      }
+
+      // Stage views: -2 = Cover, -1 = Title Page, 0..N-1 = Content Pages
+      let currentStageIndex = -2;
+      let pages = []; // Array of arrays of word objects { text, globalIndex, isBreak }
+      let totalWords = 0;
+      let activeWordIndex = -1;
+
+      // Audio & Demo Playback State
+      let hasCustomAudio = false;
+      let isPlaying = false;
+      let demoProgress = 0; // 0..1
+      let demoDuration = 28; // seconds
+      let lastFrameTime = performance.now();
+      let audioCtx = null;
+      let analyser = null;
+      let freqData = null;
+      let audioSourceConnected = false;
+      let deferredInstallPrompt = null;
+
+      // DOM Refs
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const el = $('toastMsg');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      // Tokenize Burmese + English cleanly
+      function tokenizeText(text) {
+        const paragraphs = text.split(/\n+/);
+        const tokens = [];
+        let segmenter = null;
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+          try {
+            segmenter = new Intl.Segmenter('my', { granularity: 'word' });
+          } catch (e) {}
+        }
+
+        paragraphs.forEach((para, pIdx) => {
+          const trimmed = para.trim();
+          if (!trimmed) return;
+          if (segmenter) {
+            for (const seg of segmenter.segment(trimmed)) {
+              tokens.push(seg.segment);
+            }
+          } else {
+            const parts = trimmed.match(/[\u1000-\u109F]+|[A-Za-z0-9'’-]+|[^\s\u1000-\u109FA-Za-z0-9]+|\s+/g) || [trimmed];
+            parts.forEach((p) => tokens.push(p));
+          }
+          if (pIdx < paragraphs.length - 1) {
+            tokens.push('\n');
+          }
+        });
+        return tokens;
+      }
+
+      // Paginate tokens dynamically based on fontSize
+      function paginateScript() {
+        const tokens = tokenizeText(state.script);
+        const words = [];
+        tokens.forEach((tok) => {
+          if (tok === '\n') {
+            words.push({ text: '\n', isBreak: true, wordIdx: -1 });
+          } else if (/^\s+$/.test(tok)) {
+            words.push({ text: tok, isSpace: true, wordIdx: -1 });
+          } else {
+            words.push({ text: tok, wordIdx: words.filter((w) => w.wordIdx >= 0).length });
+          }
+        });
+
+        totalWords = words.filter((w) => w.wordIdx >= 0).length;
+
+        // Calculate capacity per page based on font size
+        const scale = 17 / Math.max(14, state.fontSize);
+        const maxWeightPage1 = Math.floor(290 * scale * scale);
+        const maxWeightOther = Math.floor(370 * scale * scale);
+
+        const builtPages = [];
+        let currentPage = [];
+        let weight = 0;
+
+        words.forEach((item) => {
+          const limit = builtPages.length === 0 ? maxWeightPage1 : maxWeightOther;
+          let itemWeight = item.isBreak ? 42 : item.text.length * 1.15;
+          if (weight + itemWeight > limit && currentPage.length > 0) {
+            builtPages.push(currentPage);
+            currentPage = [];
+            weight = 0;
+          }
+          if (!(currentPage.length === 0 && (item.isBreak || item.isSpace))) {
+            currentPage.push(item);
+            weight += itemWeight;
+          }
+        });
+
+        if (currentPage.length > 0) {
+          builtPages.push(currentPage);
+        }
+        if (builtPages.length === 0) {
+          builtPages.push([{ text: 'စာသားထည့်သွင်းပါ...', wordIdx: 0 }]);
+          totalWords = 1;
+        }
+
+        pages = builtPages;
+      }
+
+      // Synthesize subtle realistic paper-turn rustle via Web Audio
+      function playPageFlipSFX() {
+        if (state.sfx !== 'on') return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const duration = 0.24;
+          const bufferSize = audioCtx.sampleRate * duration;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            const env = Math.sin((i / bufferSize) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env * 0.25;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1100, audioCtx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(2400, audioCtx.currentTime + duration);
+          filter.Q.value = 1.4;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.28, audioCtx.currentTime + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start();
+        } catch (e) {}
+      }
+
+      // Render HTML for any stage index (-2 = Cover, -1 = Title, >=0 = Page)
+      function renderStageHTML(idx) {
+        if (idx === -2) {
+          const hasImg = Boolean(state.coverImage);
+          const bgStyle = hasImg ? `background-image: url('${state.coverImage}');` : '';
+          return `
+            <div class="cover-face ${hasImg ? 'has-custom-img' : ''}" style="${bgStyle}">
+              <div class="cover-overlay-tint"></div>
+              <div class="cover-spine-groove"></div>
+              <div class="cover-emboss-frame"></div>
+              <div class="cover-top-badge"></div>
+              <div class="cover-center">
+                <div class="cover-title-text">${escapeHTML(state.bookTitle)}</div>
+              </div>
+              <div class="cover-bottom-meta">
+                <div class="cover-author-text">${escapeHTML(state.bookAuthor)}</div>
+                <div class="cover-brand-seal">${escapeHTML(state.bookBrand)}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (idx === -1) {
+          const estMins = Math.max(1, Math.round((hasCustomAudio && $('audioPlayer').duration ? $('audioPlayer').duration : demoDuration) / 60));
+          return `
+            <div class="paper-face">
+              <div class="title-page-inner">
+                <div class="tp-category">${escapeHTML(state.bookCategory)}</div>
+                <div class="tp-ornament">
+                  <span class="line"></span>
+                  <span class="diamond"></span>
+                  <span class="line"></span>
+                </div>
+                <div class="tp-main-title">${escapeHTML(state.bookTitle)}</div>
+                <div class="tp-divider-short"></div>
+                <div class="tp-author">${escapeHTML(state.bookAuthor)}</div>
+                <div class="tp-badge">${escapeHTML(state.bookBadge)}</div>
+                <div class="tp-sub-meta">⏱ ခန့်မှန်း ${estMins} မိနစ် · 📖 ${pages.length} စာမျက်နှာ</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const pageIdx = Math.max(0, Math.min(pages.length - 1, idx));
+        const pageWords = pages[pageIdx] || [];
+        const shortTitle = state.bookTitle.length > 18 ? state.bookTitle.slice(0, 17) + '...' : state.bookTitle;
+
+        let bodyHTML = '';
+        pageWords.forEach((w) => {
+          if (w.isBreak) {
+            bodyHTML += '<br/><br/>';
+          } else if (w.isSpace) {
+            bodyHTML += w.text;
+          } else {
+            let cls = 'k-word';
+            if (w.wordIdx === activeWordIndex) cls += ' active';
+            else if (w.wordIdx < activeWordIndex) cls += ' spoken';
+            bodyHTML += `<span class="${cls}" data-widx="${w.wordIdx}">${escapeHTML(w.text)}</span>`;
+          }
+        });
+
+        const chapterHTML = pageIdx === 0 && state.chapterTitle.trim()
+          ? `<div class="chapter-banner">${escapeHTML(state.chapterTitle)}</div>`
+          : '';
+
+        return `
+          <div class="paper-face">
+            <div class="ribbon-bookmark"></div>
+            <div class="page-header">
+              <span>${escapeHTML(shortTitle)}</span>
+              <span>${escapeHTML(state.chapterTitle)}</span>
+            </div>
+            ${chapterHTML}
+            <div class="karaoke-body">${bodyHTML}</div>
+            <div class="page-footer">${pageIdx + 1}</div>
+          </div>
+        `;
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function applyThemeVariables() {
+        const root = document.documentElement.style;
+        root.setProperty('--cover-bg', state.coverBg);
+        root.setProperty('--cover-text', state.coverText);
+        root.setProperty('--cover-border', state.coverBorder);
+        root.setProperty('--paper-bg', state.paperBg);
+        root.setProperty('--paper-edge', state.paperEdge);
+        root.setProperty('--ink-color', state.inkColor);
+        root.setProperty('--karaoke-active', state.karaokeColor);
+        root.setProperty('--karaoke-glow', hexToRgba(state.karaokeColor, 0.16));
+        root.setProperty('--font-book', state.fontStyle);
+        root.setProperty('--font-size-book', state.fontSize + 'px');
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        if (isNaN(num)) return `rgba(184, 51, 42, ${alpha})`;
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      // Transition to a target stage index with 3D page-turn animation
+      function goToStage(newIdx, animate = true) {
+        const clamped = Math.max(-2, Math.min(pages.length - 1, newIdx));
+        if (clamped === currentStageIndex) {
+          $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+          updateIndicators();
+          return;
+        }
+
+        const direction = clamped > currentStageIndex ? 'forward' : 'backward';
+        const oldHTML = renderStageHTML(currentStageIndex);
+        currentStageIndex = clamped;
+        const newHTML = renderStageHTML(currentStageIndex);
+
+        if (animate) {
+          playPageFlipSFX();
+          const leaf = $('flipLeaf');
+          const front = $('flipFront');
+          if (direction === 'forward') {
+            front.innerHTML = oldHTML;
+            $('activeSheet').innerHTML = newHTML;
+            leaf.classList.remove('animating', 'animating-reverse');
+            leaf.style.display = 'block';
+            void leaf.offsetWidth;
+            leaf.classList.add('animating');
+          } else {
+            front.innerHTML = newHTML;
+            leaf.classList.remove('animating', 'animating-reverse');
+            leaf.style.display = 'block';
+            void leaf.offsetWidth;
+            leaf.classList.add('animating-reverse');
+            setTimeout(() => {
+              $('activeSheet').innerHTML = newHTML;
+            }, 340);
+          }
+
+          clearTimeout(leaf._hideTimer);
+          leaf._hideTimer = setTimeout(() => {
+            leaf.style.display = 'none';
+            leaf.classList.remove('animating', 'animating-reverse');
+          }, 740);
+        } else {
+          $('activeSheet').innerHTML = newHTML;
+        }
+
+        updateIndicators();
+      }
+
+      // Fast lightweight update for karaoke active word without rebuilding whole DOM
+      function updateKaraokeHighlight(newWordIdx) {
+        if (newWordIdx === activeWordIndex) return;
+        activeWordIndex = newWordIdx;
+
+        // Find which page owns activeWordIndex
+        if (activeWordIndex >= 0 && currentStageIndex >= 0) {
+          const targetPage = pages.findIndex((p) => p.some((w) => w.wordIdx === activeWordIndex));
+          if (targetPage !== -1 && targetPage !== currentStageIndex) {
+            goToStage(targetPage, true);
+            return;
+          }
+        }
+
+        const spans = $('activeSheet').querySelectorAll('.k-word');
+        spans.forEach((sp) => {
+          const idx = parseInt(sp.getAttribute('data-widx'), 10);
+          if (idx === activeWordIndex) {
+            sp.classList.add('active');
+            sp.classList.remove('spoken');
+          } else if (idx < activeWordIndex) {
+            sp.classList.remove('active');
+            sp.classList.add('spoken');
+          } else {
+            sp.classList.remove('active', 'spoken');
+          }
+        });
+      }
+
+      function updateIndicators() {
+        const pLabel = $('pageIndicator');
+        if (currentStageIndex === -2) pLabel.textContent = 'Cover';
+        else if (currentStageIndex === -1) pLabel.textContent = 'Title';
+        else pLabel.textContent = `p.${currentStageIndex + 1}/${pages.length}`;
+
+        const pct = Math.round(getProgressRatio() * 100);
+        $('percentIndicator').textContent = pct + '%';
+        $('progressSlider').value = Math.round(getProgressRatio() * 1000);
+      }
+
+      function getProgressRatio() {
+        const audio = $('audioPlayer');
+        if (hasCustomAudio && audio.duration && !isNaN(audio.duration)) {
+          return Math.min(1, Math.max(0, audio.currentTime / audio.duration));
+        }
+        return demoProgress;
+      }
+
+      function syncBookWithProgress(ratio) {
+        // Intro sequence: 0%..6% Cover, 6%..14% Title Page, 14%..100% Content Pages + Karaoke
+        if (ratio < 0.06) {
+          activeWordIndex = -1;
+          if (currentStageIndex !== -2) goToStage(-2, true);
+        } else if (ratio < 0.14) {
+          activeWordIndex = -1;
+          if (currentStageIndex !== -1) goToStage(-1, true);
+        } else {
+          const contentRatio = (ratio - 0.14) / 0.86;
+          const targetWord = Math.min(totalWords - 1, Math.floor(contentRatio * totalWords));
+          if (currentStageIndex < 0) {
+            activeWordIndex = targetWord;
+            const targetPage = Math.max(0, pages.findIndex((p) => p.some((w) => w.wordIdx === targetWord)));
+            goToStage(targetPage, true);
+          } else {
+            updateKaraokeHighlight(targetWord);
+          }
+        }
+        updateIndicators();
+      }
+
+      // Connect Web Audio Analyser for uploaded audio
+      function ensureAudioAnalyser() {
+        if (audioSourceConnected) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          const audio = $('audioPlayer');
+          const src = audioCtx.createMediaElementSource(audio);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.82;
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          src.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          audioSourceConnected = true;
+        } catch (e) {}
+      }
+
+      function togglePlayPause() {
+        const audio = $('audioPlayer');
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (isPlaying) {
+          isPlaying = false;
+          if (hasCustomAudio) audio.pause();
+          $('playPauseBtn').textContent = '▶';
+        } else {
+          if (getProgressRatio() >= 0.995) {
+            demoProgress = 0;
+            if (hasCustomAudio) audio.currentTime = 0;
+            goToStage(-2, false);
+          }
+          isPlaying = true;
+          $('playPauseBtn').textContent = '❚❚';
+          if (hasCustomAudio) {
+            ensureAudioAnalyser();
+            audio.playbackRate = state.speed;
+            audio.play().catch(() => {});
+          }
+        }
+      }
+
+      // 3-2-1 Cinematic Countdown Start (like reference video)
+      function startCountdownSequence() {
+        const audio = $('audioPlayer');
+        isPlaying = false;
+        if (hasCustomAudio) {
+          audio.pause();
+          audio.currentTime = 0;
+        }
+        demoProgress = 0;
+        activeWordIndex = -1;
+        goToStage(-2, false);
+
+        document.body.classList.add('clean-mode');
+        const overlay = $('countdownOverlay');
+        const numEl = $('countdownNum');
+        overlay.classList.add('active');
+
+        let count = 3;
+        numEl.textContent = count;
+
+        const timer = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            numEl.textContent = count;
+          } else {
+            clearInterval(timer);
+            overlay.classList.remove('active');
+            togglePlayPause();
+          }
+        }, 850);
+      }
+
+      // Ambient Golden Dust Particles
+      const dustCanvas = $('dustCanvas');
+      const dustCtx = dustCanvas.getContext('2d');
+      const particles = Array.from({ length: 42 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.9 + 0.5,
+        vx: (Math.random() - 0.5) * 0.00025,
+        vy: -Math.random() * 0.00045 - 0.0001,
+        alpha: Math.random() * 0.55 + 0.15
+      }));
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dustCanvas.width = window.innerWidth * dpr;
+        dustCanvas.height = window.innerHeight * dpr;
+        dustCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const viz = $('vizCanvas');
+        const rect = viz.getBoundingClientRect();
+        viz.width = Math.max(200, rect.width) * dpr;
+        viz.height = Math.max(50, rect.height) * dpr;
+        vizCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // 10 Real-Time Audio Visualizers
+      const vizCanvas = $('vizCanvas');
+      const vizCtx = vizCanvas.getContext('2d');
+      const spectrum = new Float32Array(64);
+      const peaks = new Float32Array(64);
+      const embers = [];
+
+      function updateSpectrum(timeSec) {
+        if (hasCustomAudio && analyser && freqData && isPlaying) {
+          analyser.getByteFrequencyData(freqData);
+          for (let i = 0; i < 64; i++) {
+            const val = (freqData[i] || 0) / 255;
+            spectrum[i] += (val - spectrum[i]) * 0.35;
+          }
+        } else {
+          // Smooth organic vocal-cadence wave when idle or in Demo Mode
+          const energy = isPlaying ? 1.0 : 0.22;
+          const cadence = isPlaying ? (0.55 + 0.45 * Math.sin(timeSec * 5.2) * Math.cos(timeSec * 2.3)) : 0.35;
+          for (let i = 0; i < 64; i++) {
+            const norm = i / 64;
+            const wave =
+              Math.sin(norm * 9 - timeSec * 4.2) * 0.35 +
+              Math.cos(norm * 17 + timeSec * 6.5) * 0.25 +
+              0.45;
+            const target = Math.max(0.04, Math.min(1, wave * energy * cadence * (1 - norm * 0.45)));
+            spectrum[i] += (target - spectrum[i]) * 0.18;
+          }
+        }
+
+        for (let i = 0; i < 64; i++) {
+          if (spectrum[i] > peaks[i]) peaks[i] = spectrum[i];
+          else peaks[i] = Math.max(0, peaks[i] - 0.012);
+        }
+      }
+
+      function drawVisualizer(timeSec) {
+        const rect = vizCanvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        vizCtx.clearRect(0, 0, w, h);
+
+        const mode = state.vizIndex;
+        const midY = h * 0.52;
+        const midX = w * 0.5;
+
+        if (mode === 0) {
+          // 01. Luxury Gold Bars (Symmetrical)
+          const count = 36;
+          const gap = 3;
+          const barW = (w - gap * (count - 1)) / count;
+          for (let i = 0; i < count; i++) {
+            const distFromCenter = Math.abs(i - count / 2) / (count / 2);
+            const idx = Math.floor(distFromCenter * 48);
+            const val = spectrum[idx];
+            const bh = Math.max(4, val * (h * 0.72));
+            const x = i * (barW + gap);
+            const grad = vizCtx.createLinearGradient(0, midY - bh / 2, 0, midY + bh / 2);
+            grad.addColorStop(0, '#fce694');
+            grad.addColorStop(0.5, '#d4af37');
+            grad.addColorStop(1, '#8c6618');
+            vizCtx.fillStyle = grad;
+            vizCtx.beginPath();
+            vizCtx.roundRect(x, midY - bh / 2, barW, bh, 3);
+            vizCtx.fill();
+
+            // Peak dot
+            const peakY = midY - Math.max(4, peaks[idx] * (h * 0.72)) / 2 - 4;
+            vizCtx.fillStyle = 'rgba(255, 240, 180, 0.85)';
+            vizCtx.fillRect(x, peakY, barW, 1.8);
+          }
+        } else if (mode === 1) {
+          // 02. Neon Silk Wave
+          const layers = [
+            { color: 'rgba(244, 200, 104, 0.85)', freq: 2.2, speed: 3.1, amp: 1.0 },
+            { color: 'rgba(232, 114, 92, 0.65)', freq: 3.4, speed: -2.4, amp: 0.78 },
+            { color: 'rgba(138, 198, 255, 0.55)', freq: 1.6, speed: 1.9, amp: 0.62 }
+          ];
+          layers.forEach((L) => {
+            vizCtx.beginPath();
+            vizCtx.strokeStyle = L.color;
+            vizCtx.lineWidth = 2.2;
+            for (let x = 0; x <= w; x += 4) {
+              const norm = x / w;
+              const envelope = Math.sin(norm * Math.PI);
+              const sIdx = Math.floor(norm * 50);
+              const y =
+                midY +
+                Math.sin(norm * Math.PI * 2 * L.freq + timeSec * L.speed) *
+                  (spectrum[sIdx] * h * 0.42 * L.amp) *
+                  envelope;
+              if (x === 0) vizCtx.moveTo(x, y);
+              else vizCtx.lineTo(x, y);
+            }
+            vizCtx.stroke();
+          });
+        } else if (mode === 2) {
+          // 03. Aurora Spectrum
+          const grad = vizCtx.createLinearGradient(0, 0, w, 0);
+          grad.addColorStop(0, 'rgba(16, 185, 129, 0.1)');
+          grad.addColorStop(0.3, 'rgba(52, 211, 153, 0.75)');
+          grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.8)');
+          grad.addColorStop(1, 'rgba(168, 85, 247, 0.1)');
+          vizCtx.fillStyle = grad;
+          vizCtx.beginPath();
+          vizCtx.moveTo(0, h - 8);
+          for (let x = 0; x <= w; x += 6) {
+            const norm = x / w;
+            const idx = Math.floor(norm * 54);
+            const y = h - 10 - spectrum[idx] * (h * 0.72) * Math.sin(norm * Math.PI);
+            vizCtx.lineTo(x, y);
+          }
+          vizCtx.lineTo(w, h - 8);
+          vizCtx.closePath();
+          vizCtx.fill();
+        } else if (mode === 3) {
+          // 04. Cyberpunk Pulse
+          const count = 44;
+          const step = w / count;
+          for (let i = 0; i < count; i++) {
+            const val = spectrum[i % 48];
+            const bh = Math.max(3, val * h * 0.76);
+            const x = i * step + 1;
+            vizCtx.fillStyle = i % 2 === 0 ? '#00f5d4' : '#ff2a85';
+            vizCtx.fillRect(x, midY - bh / 2, step - 2.5, bh);
+          }
+        } else if (mode === 4) {
+          // 05. Starlight Orbit
+          const rx = w * 0.36;
+          const ry = h * 0.28;
+          vizCtx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+          vizCtx.lineWidth = 1.2;
+          vizCtx.beginPath();
+          vizCtx.ellipse(midX, midY, rx, ry, 0, 0, Math.PI * 2);
+          vizCtx.stroke();
+
+          const nodes = 32;
+          for (let i = 0; i < nodes; i++) {
+            const angle = (i / nodes) * Math.PI * 2 + timeSec * 0.8;
+            const pulse = 1 + spectrum[i] * 0.42;
+            const px = midX + Math.cos(angle) * rx * pulse;
+            const py = midY + Math.sin(angle) * ry * pulse;
+            vizCtx.fillStyle = i % 2 === 0 ? '#ffe599' : '#7dd3fc';
+            vizCtx.beginPath();
+            vizCtx.arc(px, py, 2 + spectrum[i] * 2.5, 0, Math.PI * 2);
+            vizCtx.fill();
+          }
+        } else if (mode === 5) {
+          // 06. Liquid Mercury
+          const grad = vizCtx.createLinearGradient(0, midY - 24, 0, midY + 24);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.5, '#a8b2c1');
+          grad.addColorStop(1, '#4b5563');
+          vizCtx.fillStyle = grad;
+          vizCtx.beginPath();
+          vizCtx.moveTo(0, midY);
+          for (let x = 0; x <= w; x += 5) {
+            const norm = x / w;
+            const env = Math.sin(norm * Math.PI);
+            const idx = Math.floor(norm * 45);
+            const offset = Math.sin(norm * 10 + timeSec * 4) * spectrum[idx] * 26 * env;
+            vizCtx.lineTo(x, midY - offset);
+          }
+          for (let x = w; x >= 0; x -= 5) {
+            const norm = x / w;
+            const env = Math.sin(norm * Math.PI);
+            const idx = Math.floor(norm * 45);
+            const offset = Math.cos(norm * 10 - timeSec * 4) * spectrum[idx] * 26 * env;
+            vizCtx.lineTo(x, midY + offset);
+          }
+          vizCtx.closePath();
+          vizCtx.fill();
+        } else if (mode === 6) {
+          // 07. Ember Sparks
+          const bass = spectrum[2] || 0.2;
+          if (isPlaying && Math.random() < bass * 0.9) {
+            embers.push({
+              x: midX + (Math.random() - 0.5) * w * 0.65,
+              y: h - 14,
+              vy: -(Math.random() * 1.4 + 0.6),
+              life: 1,
+              size: Math.random() * 2.6 + 1
+            });
+          }
+          for (let i = embers.length - 1; i >= 0; i--) {
+            const e = embers[i];
+            e.y += e.vy;
+            e.x += Math.sin(e.y * 0.1) * 0.4;
+            e.life -= 0.022;
+            if (e.life <= 0) {
+              embers.splice(i, 1);
+              continue;
+            }
+            vizCtx.fillStyle = `rgba(255, 175, 65, ${e.life})`;
+            vizCtx.beginPath();
+            vizCtx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+            vizCtx.fill();
+          }
+          // Glowing base line
+          vizCtx.strokeStyle = '#ff9e44';
+          vizCtx.lineWidth = 2.4;
+          vizCtx.beginPath();
+          for (let x = 0; x <= w; x += 6) {
+            const norm = x / w;
+            const y = h - 12 - spectrum[Math.floor(norm * 48)] * 36 * Math.sin(norm * Math.PI);
+            if (x === 0) vizCtx.moveTo(x, y);
+            else vizCtx.lineTo(x, y);
+          }
+          vizCtx.stroke();
+        } else if (mode === 7) {
+          // 08. Soundwave DNA
+          const points = 30;
+          for (let i = 0; i < points; i++) {
+            const norm = i / (points - 1);
+            const x = 16 + norm * (w - 32);
+            const phase = norm * Math.PI * 4 + timeSec * 3.2;
+            const amp = (8 + spectrum[i * 2] * 24) * Math.sin(norm * Math.PI);
+            const y1 = midY + Math.sin(phase) * amp;
+            const y2 = midY - Math.sin(phase) * amp;
+
+            vizCtx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+            vizCtx.lineWidth = 1;
+            vizCtx.beginPath();
+            vizCtx.moveTo(x, y1);
+            vizCtx.lineTo(x, y2);
+            vizCtx.stroke();
+
+            vizCtx.fillStyle = '#f5d076';
+            vizCtx.beginPath();
+            vizCtx.arc(x, y1, 2.5, 0, Math.PI * 2);
+            vizCtx.fill();
+
+            vizCtx.fillStyle = '#60a5fa';
+            vizCtx.beginPath();
+            vizCtx.arc(x, y2, 2.5, 0, Math.PI * 2);
+            vizCtx.fill();
+          }
+        } else if (mode === 8) {
+          // 09. Minimalist Dots
+          const cols = 28;
+          const gap = w / cols;
+          for (let i = 0; i < cols; i++) {
+            const val = spectrum[i * 2];
+            const lift = val * 28;
+            const x = i * gap + gap / 2;
+            vizCtx.fillStyle = 'rgba(245, 232, 199, 0.88)';
+            vizCtx.beginPath();
+            vizCtx.arc(x, midY - lift, 2.4, 0, Math.PI * 2);
+            vizCtx.fill();
+
+            vizCtx.fillStyle = 'rgba(245, 232, 199, 0.32)';
+            vizCtx.beginPath();
+            vizCtx.arc(x, midY + lift * 0.55, 2, 0, Math.PI * 2);
+            vizCtx.fill();
+          }
+        } else {
+          // 10. Prismatic Mirror
+          const count = 32;
+          const barW = (w - 20) / count;
+          for (let i = 0; i < count; i++) {
+            const val = spectrum[i * 2];
+            const bh = Math.max(3, val * h * 0.65);
+            const hue = (i * 11 + timeSec * 45) % 360;
+            vizCtx.fillStyle = `hsla(${hue}, 82%, 66%, 0.85)`;
+            vizCtx.beginPath();
+            vizCtx.roundRect(10 + i * barW, midY - bh / 2, barW - 2.5, bh, 4);
+            vizCtx.fill();
+          }
+        }
+      }
+
+      function animationLoop(now) {
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const timeSec = now / 1000;
+
+        // Draw Dust Particles
+        dustCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+          if (p.x < 0) p.x = 1;
+          if (p.x > 1) p.x = 0;
+          dustCtx.fillStyle = `rgba(236, 198, 128, ${p.alpha})`;
+          dustCtx.beginPath();
+          dustCtx.arc(p.x * window.innerWidth, p.y * window.innerHeight, p.r, 0, Math.PI * 2);
+          dustCtx.fill();
+        });
+
+        // Advance Playback
+        if (isPlaying) {
+          const audio = $('audioPlayer');
+          if (hasCustomAudio && audio.duration && !isNaN(audio.duration)) {
+            if (audio.ended) {
+              isPlaying = false;
+              $('playPauseBtn').textContent = '▶';
+            } else {
+              syncBookWithProgress(audio.currentTime / audio.duration);
+            }
+          } else {
+            demoProgress += (dt * state.speed) / demoDuration;
+            if (demoProgress >= 1) {
+              demoProgress = 1;
+              isPlaying = false;
+              $('playPauseBtn').textContent = '▶';
+            }
+            syncBookWithProgress(demoProgress);
+          }
+        }
+
+        updateSpectrum(timeSec);
+        drawVisualizer(timeSec);
+        requestAnimationFrame(animationLoop);
+      }
+
+      // Build Drawer UI Options
+      function buildMenuControls() {
+        const vizGrid = $('vizGrid');
+        vizGrid.innerHTML = VISUALIZERS.map(
+          (v) => `
+            <button class="viz-chip ${v.id === state.vizIndex ? 'active' : ''}" data-viz="${v.id}">
+              ${v.name}
+              <small>${v.sub}</small>
+            </button>
+          `
+        ).join('');
+
+        vizGrid.querySelectorAll('.viz-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.vizIndex = parseInt(btn.getAttribute('data-viz'), 10);
+            saveState();
+            vizGrid.querySelectorAll('.viz-chip').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            showToast('Visualizer ပြောင်းလဲပြီးပါပြီ');
+          });
+        });
+
+        const coverSwatches = $('coverSwatches');
+        coverSwatches.innerHTML = COVER_PRESETS.map(
+          (c, i) => `
+            <button class="swatch-btn ${c.bg === state.coverBg && !state.coverImage ? 'active' : ''}"
+              data-cidx="${i}" title="${c.name}" style="background:${c.bg};"></button>
+          `
+        ).join('');
+
+        coverSwatches.querySelectorAll('.swatch-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = COVER_PRESETS[parseInt(btn.getAttribute('data-cidx'), 10)];
+            state.coverBg = preset.bg;
+            state.coverText = preset.text;
+            state.coverBorder = preset.border;
+            state.coverImage = '';
+            saveState();
+            applyThemeVariables();
+            $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+            coverSwatches.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+
+        const paperSwatches = $('paperSwatches');
+        paperSwatches.innerHTML = PAPER_PRESETS.map(
+          (p, i) => `
+            <button class="swatch-btn ${p.bg === state.paperBg ? 'active' : ''}"
+              data-pidx="${i}" title="${p.name}" style="background:${p.bg};"></button>
+          `
+        ).join('');
+
+        paperSwatches.querySelectorAll('.swatch-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = PAPER_PRESETS[parseInt(btn.getAttribute('data-pidx'), 10)];
+            state.paperBg = preset.bg;
+            state.paperEdge = preset.edge;
+            state.inkColor = preset.ink;
+            $('inkColorPicker').value = preset.ink;
+            saveState();
+            applyThemeVariables();
+            $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+            paperSwatches.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+      }
+
+      function syncInputsFromState() {
+        $('bookTitleInput').value = state.bookTitle;
+        $('bookAuthorInput').value = state.bookAuthor;
+        $('bookBrandInput').value = state.bookBrand;
+        $('bookCategoryInput').value = state.bookCategory;
+        $('bookBadgeInput').value = state.bookBadge;
+        $('chapterTitleInput').value = state.chapterTitle;
+        $('scriptInput').value = state.script;
+        $('fontStyleSelect').value = state.fontStyle;
+        $('fontSizeRange').value = state.fontSize;
+        $('fontSizeVal').textContent = state.fontSize + 'px';
+        $('inkColorPicker').value = state.inkColor;
+        $('karaokeColorPicker').value = state.karaokeColor;
+        $('sfxSelect').value = state.sfx;
+        $('speedSelect').value = String(state.speed);
+      }
+
+      function bindEvents() {
+        const openDrawer = () => {
+          $('menuDrawer').classList.add('open');
+          $('drawerBackdrop').classList.add('open');
+        };
+        const closeDrawer = () => {
+          $('menuDrawer').classList.remove('open');
+          $('drawerBackdrop').classList.remove('open');
+        };
+
+        $('openMenuBtn').addEventListener('click', openDrawer);
+        $('closeMenuBtn').addEventListener('click', closeDrawer);
+        $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        $('countdownBtn').addEventListener('click', startCountdownSequence);
+        $('cleanModeBtn').addEventListener('click', () => {
+          document.body.classList.add('clean-mode');
+          showToast('Clean Record Mode ဖွင့်ထားပါသည် (အပေါ်ထိပ်ကို နှိပ်၍ ပြန်ထွက်ပါ)');
+        });
+        $('exitCleanTap').addEventListener('click', () => {
+          document.body.classList.remove('clean-mode');
+        });
+
+        $('playPauseBtn').addEventListener('click', togglePlayPause);
+        $('resetBookBtn').addEventListener('click', () => {
+          isPlaying = false;
+          $('playPauseBtn').textContent = '▶';
+          demoProgress = 0;
+          if (hasCustomAudio) {
+            $('audioPlayer').pause();
+            $('audioPlayer').currentTime = 0;
+          }
+          activeWordIndex = -1;
+          goToStage(-2, true);
+        });
+
+        $('prevPageBtn').addEventListener('click', () => goToStage(currentStageIndex - 1, true));
+        $('nextPageBtn').addEventListener('click', () => goToStage(currentStageIndex + 1, true));
+        $('tapPrevPage').addEventListener('click', () => goToStage(currentStageIndex - 1, true));
+        $('tapNextPage').addEventListener('click', () => goToStage(currentStageIndex + 1, true));
+
+        $('progressSlider').addEventListener('input', (e) => {
+          const ratio = parseInt(e.target.value, 10) / 1000;
+          const audio = $('audioPlayer');
+          if (hasCustomAudio && audio.duration && !isNaN(audio.duration)) {
+            audio.currentTime = ratio * audio.duration;
+          } else {
+            demoProgress = ratio;
+          }
+          syncBookWithProgress(ratio);
+        });
+
+        // Audio File Upload
+        $('audioFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const url = URL.createObjectURL(file);
+          const audio = $('audioPlayer');
+          audio.src = url;
+          hasCustomAudio = true;
+          isPlaying = false;
+          $('playPauseBtn').textContent = '▶';
+          $('audioFileName').textContent = 'ရွေးထားသောဖိုင်: ' + file.name;
+          audio.onloadedmetadata = () => {
+            $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+            showToast('အသံဖိုင် ထည့်သွင်းပြီးပါပြီ');
+          };
+        });
+
+        // Cover Image Upload
+        $('coverFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.coverImage = reader.result;
+            saveState();
+            goToStage(-2, false);
+            showToast('စာအုပ်မျက်နှာဖုံးပုံ ပြောင်းလဲပြီးပါပြီ');
+          };
+          reader.readAsDataURL(file);
+        });
+
+        $('clearCoverImgBtn').addEventListener('click', () => {
+          state.coverImage = '';
+          saveState();
+          $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+          showToast('မျက်နှာဖုံးပုံ ဖယ်ရှားပြီးပါပြီ');
+        });
+
+        // Live Text & Book Info Updates
+        const bindText = (id, key, repaginate = false) => {
+          $(id).addEventListener('input', (e) => {
+            state[key] = e.target.value;
+            saveState();
+            if (repaginate) paginateScript();
+            $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+            updateIndicators();
+          });
+        };
+
+        bindText('bookTitleInput', 'bookTitle', false);
+        bindText('bookAuthorInput', 'bookAuthor', false);
+        bindText('bookBrandInput', 'bookBrand', false);
+        bindText('bookCategoryInput', 'bookCategory', false);
+        bindText('bookBadgeInput', 'bookBadge', false);
+        bindText('chapterTitleInput', 'chapterTitle', true);
+        bindText('scriptInput', 'script', true);
+
+        $('fontStyleSelect').addEventListener('change', (e) => {
+          state.fontStyle = e.target.value;
+          saveState();
+          applyThemeVariables();
+        });
+
+        $('fontSizeRange').addEventListener('input', (e) => {
+          state.fontSize = parseInt(e.target.value, 10);
+          $('fontSizeVal').textContent = state.fontSize + 'px';
+          saveState();
+          applyThemeVariables();
+          paginateScript();
+          $('activeSheet').innerHTML = renderStageHTML(currentStageIndex);
+          updateIndicators();
+        });
+
+        $('inkColorPicker').addEventListener('input', (e) => {
+          state.inkColor = e.target.value;
+          saveState();
+          applyThemeVariables();
+        });
+
+        $('karaokeColorPicker').addEventListener('input', (e) => {
+          state.karaokeColor = e.target.value;
+          saveState();
+          applyThemeVariables();
+        });
+
+        $('sfxSelect').addEventListener('change', (e) => {
+          state.sfx = e.target.value;
+          saveState();
+        });
+
+        $('speedSelect').addEventListener('change', (e) => {
+          state.speed = parseFloat(e.target.value);
+          $('audioPlayer').playbackRate = state.speed;
+          saveState();
+        });
+
+        $('resetAllBtn').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = { ...DEFAULT_STATE };
+          syncInputsFromState();
+          buildMenuControls();
+          applyThemeVariables();
+          paginateScript();
+          goToStage(-2, false);
+          showToast('မူလ Setting အတိုင်း ပြန်လည်သတ်မှတ်ပြီးပါပြီ');
+        });
+
+        // PWA Install Prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+        });
+
+        $('installAppBtn').addEventListener('click', async () => {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+          } else {
+            alert('ဖုန်းတွင် App အဖြစ် Install လုပ်ရန်:\n\n• Android (Chrome): ညာဘက်အပေါ်ထောင့် (⋮) > "Install app" သို့မဟုတ် "Add to Home screen" ကို နှိပ်ပါ။\n• iPhone (Safari): အောက်ခြေ Share ခလုတ် > "Add to Home Screen" ကို နှိပ်ပါ။');
+          }
+        });
+
+        // Online/Offline Status
+        const updateNet = () => {
+          const dot = $('netStatusDot');
+          if (navigator.onLine) dot.classList.remove('offline');
+          else dot.classList.add('offline');
+        };
+        window.addEventListener('online', updateNet);
+        window.addEventListener('offline', updateNet);
+        updateNet();
+
+        window.addEventListener('resize', resizeCanvases);
+      }
+
+      // Register Service Worker for Full-Screen PWA & Offline Support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Boot App
+      applyThemeVariables();
+      syncInputsFromState();
+      buildMenuControls();
+      paginateScript();
+      $('activeSheet').innerHTML = renderStageHTML(-2);
+      updateIndicators();
+      bindEvents();
+      resizeCanvases();
+      requestAnimationFrame(animationLoop);
+    })();
+  </script>
+</body>
+</html>

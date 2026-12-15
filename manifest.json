@@ -1,7 +1,7 @@
 {
   "name": "Audiobook Reels Studio",
   "short_name": "Book Studio",
-  "description": "3D Animated Audiobook & Karaoke Reels Studio with 10 Audio Visualizers",
+  "description": "3D Animated Audiobook & Karaoke Reels Studio with SRT Sync & 10 Audio Visualizers",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1041,6 +1041,13 @@
       gap: 8px;
     }
 
+    .hint-text { font-size: 11px; line-height: 1.55; opacity: 0.75; }
+    .check-row { display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; cursor: pointer; line-height: 1.5; }
+    .project-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.09); border-radius: 9px; padding: 7px 9px; }
+    .project-meta { min-width: 0; }
+    .project-name { font-size: 12px; font-weight: 700; color: #f6df9b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .project-date { font-size: 10px; opacity: 0.65; }
+    .project-actions { display: flex; gap: 4px; flex-shrink: 0; }
     .toast-msg {
       position: fixed;
       bottom: 84px;
@@ -1069,6 +1076,7 @@
 
   <!-- Hidden Audio Element -->
   <audio id="audioPlayer" crossorigin="anonymous" preload="auto"></audio>
+  <audio id="bgmPlayer" loop preload="auto"></audio>
 
   <!-- Tap top edge to exit Clean Record Mode -->
   <button id="exitCleanTap" class="exit-clean-tap" title="Exit Clean Mode"></button>
@@ -1174,8 +1182,12 @@
         <div id="geminiTtsOptions" class="field-group" style="gap:8px;">
           <div class="field-group">
             <label>Google AI Studio API Key (အခမဲ့ Key ထည့်ပါ)</label>
-            <input type="password" id="geminiApiKeyInput" class="field-input" placeholder="AIzaSy..." />
+            <input type="password" id="geminiApiKeyInput" class="field-input" placeholder="AIzaSy..." autocomplete="off" />
           </div>
+          <label class="check-row">
+            <input type="checkbox" id="geminiKeyRememberCheck" />
+            <span>ဒီဖုန်းမှာ မှတ်ထားမည်<br /><span class="hint-text">⚠️ မှတ်ထားလျှင် API Key ကို ဒီဖုန်း/Browser ထဲမှာ သိမ်းထားပါမည်။ ကိုယ်ပိုင်ဖုန်းမဟုတ်လျှင် မရွေးပါနှင့်။ မရွေးထားလျှင် Key ကို လက်ရှိ session အတွက်သာ သုံးပြီး သိမ်းဆည်းမည်မဟုတ်ပါ။</span></span>
+          </label>
           <div class="field-group">
             <label>AI အသံအမျိုးအစား (Voice)</label>
             <select id="geminiVoiceSelect" class="field-select">
@@ -1389,7 +1401,7 @@
         </div>
         <div class="field-group">
           <label>စာလုံးအရွယ်အစား (Font Size): <span id="fontSizeVal">17px</span></label>
-          <input type="range" id="fontSizeRange" min="14" max="24" value="17" />
+          <input type="range" id="fontSizeRange" min="14" max="28" value="17" />
         </div>
         <div class="row-2">
           <div class="field-group">
@@ -1407,9 +1419,65 @@
         </div>
       </div>
 
-      <!-- 7. App Install & Reset -->
+      <!-- 7. Video Export & Thumbnail -->
       <div class="section-card">
-        <div class="section-label">၇။ App Install နှင့် သိမ်းဆည်းမှု</div>
+        <div class="section-label">၇။ ဗီဒီယို Export ထုတ်ရန် (MP4 / WebM)</div>
+        <div class="field-group">
+          <label>ဗီဒီယို အရွယ်အစား (Video Size)</label>
+          <select id="exportSizeSelect" class="field-select">
+            <option value="1080x1920" selected>1080 × 1920 (9:16 — Reels / TikTok / Shorts)</option>
+            <option value="1080x1080">1080 × 1080 (1:1 — Square)</option>
+            <option value="1920x1080">1920 × 1080 (16:9 — YouTube)</option>
+          </select>
+        </div>
+        <button id="exportVideoBtn" class="tts-primary-btn">
+          <span>🎬 ဗီဒီယို Export ထုတ်မည်</span>
+        </button>
+        <div id="exportProgressBox" class="tts-progress-box" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span id="exportStatusLabel" style="color:#f9e29c;">Export ပြင်ဆင်နေပါသည်...</span>
+            <span id="exportPercentLabel" style="font-weight:700;">0%</span>
+          </div>
+          <div class="tts-bar-track">
+            <div id="exportBarFill" class="tts-bar-fill"></div>
+          </div>
+          <button id="cancelExportBtn" class="mini-btn" style="background:rgba(220,38,38,0.28); border-color:rgba(248,113,113,0.5);">⏹ Export ရပ်မည် (Cancel)</button>
+        </div>
+        <div class="hint-text">ℹ️ Export သည် အချိန်အမှန် (real-time) ဖြင့် ထုတ်ရပါသည် — ဥပမာ ၁ မိနစ်စာ ဗီဒီယိုဆိုလျှင် ၁ မိနစ်ခန့် ကြာပါမည်။ Export လုပ်နေစဉ် ဒီ Tab ကို ဖွင့်ထားပြီး မျက်နှာပြင်ကို မပိတ်ပါနှင့်။</div>
+        <button id="exportThumbnailBtn" class="file-upload-btn" style="border-style:solid;">
+          <span>🖼️ Thumbnail / Cover PNG ထုတ်မည် (1080 × 1920)</span>
+        </button>
+      </div>
+
+      <!-- 8. Background Music -->
+      <div class="section-card">
+        <div class="section-label">၈။ နောက်ခံတေးဂီတ (Background Music)</div>
+        <label class="file-upload-btn" for="bgmFileInput">
+          <span>🎼 BGM ဖိုင်ရွေးမည် (MP3 / WAV / M4A)</span>
+        </label>
+        <input type="file" id="bgmFileInput" accept="audio/*" style="display:none;" />
+        <div id="bgmFileName" style="font-size:11px; opacity:0.72; text-align:center;">BGM မထည့်ရသေးပါ</div>
+        <div class="field-group">
+          <label>BGM အသံအတိုးအကျယ်: <span id="bgmVolumeVal">35%</span></label>
+          <input type="range" id="bgmVolumeRange" min="0" max="100" value="35" />
+        </div>
+        <button id="clearBgmBtn" class="ctrl-pill" style="justify-content:center; width:100%;">BGM ဖယ်ရှားမည်</button>
+        <div class="hint-text">ℹ️ BGM သည် loop ပတ်ဖွင့်ပြီး အသံပြောနေစဉ် အသံကို အလိုအလျောက် လျှော့ချပေးပါမည် (auto-duck)။ BGM ဖိုင်ကို သိမ်းဆည်းမည်မဟုတ်ပါ — App ပြန်ဖွင့်လျှင် ပြန်ရွေးပေးရပါမည်။</div>
+      </div>
+
+      <!-- 9. Projects -->
+      <div class="section-card">
+        <div class="section-label">၉။ Project များ သိမ်းဆည်းရန်</div>
+        <button id="saveProjectBtn" class="tts-primary-btn">
+          <span>💾 လက်ရှိ Project အဖြစ် သိမ်းမည်</span>
+        </button>
+        <div id="projectList" style="display:flex; flex-direction:column; gap:7px;"></div>
+        <div class="hint-text">Project များကို ဒီဖုန်း/Browser ထဲတွင်သာ သိမ်းထားပါမည်။</div>
+      </div>
+
+      <!-- 10. App Install & Reset -->
+      <div class="section-card">
+        <div class="section-label">၁၀။ App Install နှင့် သိမ်းဆည်းမှု</div>
         <button id="installAppBtn" class="file-upload-btn" style="border-style:solid;">
           <span>📲 ဖုန်းထဲသို့ App အဖြစ် Install လုပ်မည်</span>
         </button>
@@ -1486,6 +1554,9 @@
         srtOffset: 0,
         ttsEngine: 'browser',
         geminiApiKey: '',
+        geminiKeyRemember: false,
+        bgmVolume: 0.35,
+        exportSize: '1080x1920',
         geminiVoice: 'Aoede',
         edgeWorkerUrl: '',
         edgeVoice: 'my-MM-NilarNeural',
@@ -1498,18 +1569,47 @@
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
-          state = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+          const parsed = JSON.parse(saved);
+          state = { ...DEFAULT_STATE, ...parsed };
+          // API key safety: a previously saved key is only kept when the
+          // user explicitly opted in. Otherwise wipe it from state + storage.
+          if (parsed && parsed.geminiApiKey && parsed.geminiKeyRemember !== true) {
+            state.geminiApiKey = '';
+            state.geminiKeyRemember = false;
+            try {
+              const cleaned = { ...parsed };
+              delete cleaned.geminiApiKey;
+              cleaned.geminiKeyRemember = false;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+            } catch (e2) {}
+          }
         }
       } catch (e) {}
 
+      let coverTooLargeWarned = false;
+      let saveQuotaWarned = false;
       function saveState() {
         try {
           const copy = { ...state };
-          if (copy.coverImage && copy.coverImage.length > 1500000) {
+          // Session-only by default: never persist the Gemini key unless opted in.
+          if (copy.geminiKeyRemember !== true) delete copy.geminiApiKey;
+          if (copy.coverImage && copy.coverImage.length > 1800000) {
+            // Not a silent drop: warn once; the image stays on screen for this
+            // session but is too large to persist alongside everything else.
+            if (!coverTooLargeWarned) {
+              coverTooLargeWarned = true;
+              setTimeout(() => showToast('⚠️ မျက်နှာဖုံးပုံ ကြီးလွန်းသဖြင့် သိမ်းဆည်း၍မရပါ — ပုံငယ်တစ်ပုံ ပြန်ရွေးပေးပါ'), 0);
+            }
             copy.coverImage = '';
           }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
-        } catch (e) {}
+          saveQuotaWarned = false;
+        } catch (e) {
+          if (!saveQuotaWarned) {
+            saveQuotaWarned = true;
+            setTimeout(() => showToast('⚠️ သိမ်းဆည်းရန် နေရာမလုံလောက်ပါ — Project/ပုံအချို့ ဖယ်ရှားပေးပါ'), 0);
+          }
+        }
       }
 
       // Stage views: -2 = Cover, -1 = Title Page, 0..N-1 = Content Pages
@@ -1538,6 +1638,16 @@
       let generatedAudioExt = 'wav';
       let generatedSrtString = '';
       let ttsAbortFlag = false;
+
+      // BGM / Wake Lock / Export session state (not persisted as files)
+      let bgmObjectUrl = '';
+      let bgmFileName = '';
+      let bgmSourceNode = null;
+      let bgmGainNode = null;
+      let wakeLockSentinel = null;
+      const wakeLockReasons = new Set();
+      let exportInProgress = false;
+      let exportCancelled = false;
 
       const $ = (id) => document.getElementById(id);
 
@@ -2634,7 +2744,7 @@
       }
 
       function ensureAudioAnalyser() {
-        if (audioSourceConnected) return;
+        if (audioSourceConnected) return true;
         try {
           if (!audioCtx) {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2648,7 +2758,8 @@
           src.connect(analyser);
           analyser.connect(audioCtx.destination);
           audioSourceConnected = true;
-        } catch (e) {}
+          return true;
+        } catch (e) { return false; }
       }
 
       function togglePlayPause() {
@@ -2661,6 +2772,8 @@
           isPlaying = false;
           if (hasCustomAudio) audio.pause();
           if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          pauseBgm();
+          releaseWakeLock('playback');
           $('playPauseBtn').textContent = '▶';
         } else {
           if (getProgressRatio() >= 0.995) {
@@ -2671,11 +2784,14 @@
           }
           isPlaying = true;
           $('playPauseBtn').textContent = '❚❚';
+          acquireWakeLock('playback');
+          startBgm();
           if (hasCustomAudio) {
             ensureAudioAnalyser();
             audio.playbackRate = state.speed;
             audio.play().catch(() => {});
           }
+          applyBgmVolume();
         }
       }
 
@@ -2687,6 +2803,8 @@
           audio.currentTime = 0;
         }
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        pauseBgm();
+        releaseWakeLock('playback');
         demoProgress = 0;
         activeWordIndex = -1;
         activeCueIndex = -1;
@@ -3020,6 +3138,8 @@
             if (audio.ended) {
               isPlaying = false;
               $('playPauseBtn').textContent = '▶';
+              pauseBgm();
+              releaseWakeLock('playback');
             } else {
               syncBookAtTime(audio.currentTime, audio.currentTime / audio.duration);
             }
@@ -3029,11 +3149,14 @@
               demoProgress = 1;
               isPlaying = false;
               $('playPauseBtn').textContent = '▶';
+              pauseBgm();
+              releaseWakeLock('playback');
             }
             syncBookAtTime(demoProgress * demoDuration, demoProgress);
           }
         }
 
+        if (bgmObjectUrl) applyBgmVolume();
         updateSpectrum(timeSec);
         drawVisualizer(timeSec);
         requestAnimationFrame(animationLoop);
@@ -3130,6 +3253,11 @@
         $('edgeVoiceSelect').value = state.edgeVoice || 'my-MM-NilarNeural';
         $('ttsRateSelect').value = String(state.ttsRate || 1);
         $('ttsPitchSelect').value = String(state.ttsPitch || 1);
+        $('geminiKeyRememberCheck').checked = state.geminiKeyRemember === true;
+        $('exportSizeSelect').value = state.exportSize || '1080x1920';
+        const bgmPct = Math.round((state.bgmVolume != null ? state.bgmVolume : 0.35) * 100);
+        $('bgmVolumeRange').value = bgmPct;
+        $('bgmVolumeVal').textContent = bgmPct + '%';
 
         updateTtsEnginePanels();
         updateSrtUI();
@@ -3162,6 +3290,8 @@
         $('resetBookBtn').addEventListener('click', () => {
           isPlaying = false;
           $('playPauseBtn').textContent = '▶';
+          pauseBgm();
+          releaseWakeLock('playback');
           demoProgress = 0;
           lastSpokenCueIdx = -1;
           if (hasCustomAudio) {
@@ -3201,6 +3331,13 @@
         $('geminiApiKeyInput').addEventListener('input', (e) => {
           state.geminiApiKey = e.target.value;
           saveState();
+        });
+        $('geminiKeyRememberCheck').addEventListener('change', (e) => {
+          state.geminiKeyRemember = e.target.checked === true;
+          saveState();
+          showToast(state.geminiKeyRemember
+            ? 'API Key ကို ဒီဖုန်းမှာ မှတ်ထားပါမည်'
+            : 'API Key ကို သိမ်းဆည်းမည်မဟုတ်ပါ (session အတွက်သာ)');
         });
         $('geminiVoiceSelect').addEventListener('change', (e) => {
           state.geminiVoice = e.target.value;
@@ -3310,18 +3447,25 @@
           syncBookAtTime(getCurrentPlaybackTime(), getProgressRatio());
         });
 
-        // Cover Image Upload
-        $('coverFileInput').addEventListener('change', (e) => {
+        // Cover Image Upload (compressed to max 1200px JPEG before storing)
+        $('coverFileInput').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
+          e.target.value = '';
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            state.coverImage = reader.result;
+          try {
+            const dataUrl = await compressCoverFile(file);
+            state.coverImage = dataUrl;
+            coverTooLargeWarned = false;
             saveState();
             goToStage(-2, false);
-            showToast('စာအုပ်မျက်နှာဖုံးပုံ ပြောင်းလဲပြီးပါပြီ');
-          };
-          reader.readAsDataURL(file);
+            if (dataUrl.length > 1800000) {
+              showToast('⚠️ ပုံကို ချုံ့ပြီးသော်လည်း ကြီးနေသေးသဖြင့် သိမ်းဆည်း၍မရနိုင်ပါ — ပုံငယ်တစ်ပုံ စမ်းကြည့်ပါ');
+            } else {
+              showToast('စာအုပ်မျက်နှာဖုံးပုံ ပြောင်းလဲပြီးပါပြီ');
+            }
+          } catch (err) {
+            showToast('မျက်နှာဖုံးပုံ ဖတ်၍မရပါ — အခြားပုံတစ်ပုံ ရွေးပေးပါ');
+          }
         });
 
         $('clearCoverImgBtn').addEventListener('click', () => {
@@ -3405,6 +3549,8 @@
         });
 
         $('resetAllBtn').addEventListener('click', () => {
+          pauseBgm();
+          releaseWakeLock('playback');
           localStorage.removeItem(STORAGE_KEY);
           state = { ...DEFAULT_STATE };
           syncInputsFromState();
@@ -3413,6 +3559,60 @@
           paginateScript();
           goToStage(-2, false);
           showToast('မူလ Setting အတိုင်း ပြန်လည်သတ်မှတ်ပြီးပါပြီ');
+        });
+
+        // Export / Thumbnail
+        $('exportSizeSelect').addEventListener('change', (e) => {
+          state.exportSize = e.target.value;
+          saveState();
+        });
+        $('exportVideoBtn').addEventListener('click', exportVideo);
+        $('exportThumbnailBtn').addEventListener('click', exportThumbnail);
+
+        // Background Music
+        $('bgmFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          if (bgmObjectUrl) URL.revokeObjectURL(bgmObjectUrl);
+          bgmObjectUrl = URL.createObjectURL(file);
+          bgmFileName = file.name;
+          const b = $('bgmPlayer');
+          b.src = bgmObjectUrl;
+          b.loop = true;
+          $('bgmFileName').textContent = 'ရွေးထားသော BGM: ' + file.name + ' (သိမ်းဆည်းမည်မဟုတ်ပါ)';
+          ensureBgmGraph();
+          applyBgmVolume();
+          if (isPlaying) startBgm();
+          showToast('BGM ထည့်သွင်းပြီးပါပြီ');
+        });
+        $('bgmVolumeRange').addEventListener('input', (e) => {
+          state.bgmVolume = parseInt(e.target.value, 10) / 100;
+          $('bgmVolumeVal').textContent = e.target.value + '%';
+          saveState();
+          applyBgmVolume();
+        });
+        $('clearBgmBtn').addEventListener('click', () => {
+          pauseBgm();
+          const b = $('bgmPlayer');
+          b.removeAttribute('src');
+          b.load();
+          if (bgmObjectUrl) URL.revokeObjectURL(bgmObjectUrl);
+          bgmObjectUrl = '';
+          bgmFileName = '';
+          $('bgmFileName').textContent = 'BGM မထည့်ရသေးပါ';
+          showToast('BGM ဖယ်ရှားပြီးပါပြီ');
+        });
+
+        // Projects
+        $('saveProjectBtn').addEventListener('click', saveCurrentProject);
+        $('projectList').addEventListener('click', (e) => {
+          const openBtn = e.target.closest('[data-proj-open]');
+          const renameBtn = e.target.closest('[data-proj-rename]');
+          const deleteBtn = e.target.closest('[data-proj-delete]');
+          if (openBtn) openProject(openBtn.getAttribute('data-proj-open'));
+          else if (renameBtn) renameProject(renameBtn.getAttribute('data-proj-rename'));
+          else if (deleteBtn) deleteProject(deleteBtn.getAttribute('data-proj-delete'));
         });
 
         // PWA Install Prompt
@@ -3454,6 +3654,813 @@
         });
       }
 
+
+      // ============ Wake Lock (playback + export) ============
+      async function acquireWakeLock(reason) {
+        wakeLockReasons.add(reason);
+        if (!('wakeLock' in navigator) || wakeLockSentinel) return;
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          if (wakeLockReasons.size === 0) releaseWakeLock('__none__');
+        } catch (e) { wakeLockSentinel = null; }
+      }
+      function releaseWakeLock(reason) {
+        wakeLockReasons.delete(reason);
+        if (wakeLockReasons.size === 0 && wakeLockSentinel) {
+          const s = wakeLockSentinel;
+          wakeLockSentinel = null;
+          s.release().catch(() => {});
+        }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && wakeLockReasons.size > 0 && !wakeLockSentinel) {
+          acquireWakeLock([...wakeLockReasons][0]);
+        }
+      });
+
+      // ============ Background Music (session-only blob, auto-duck) ============
+      function ensureAudioCtx() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function ensureBgmGraph() {
+        if (bgmGainNode) return true;
+        try {
+          const ctx = ensureAudioCtx();
+          bgmSourceNode = ctx.createMediaElementSource($('bgmPlayer'));
+          bgmGainNode = ctx.createGain();
+          bgmGainNode.gain.value = state.bgmVolume != null ? state.bgmVolume : 0.35;
+          bgmSourceNode.connect(bgmGainNode);
+          bgmGainNode.connect(ctx.destination);
+          return true;
+        } catch (e) { return false; }
+      }
+      function narrationIsActive() {
+        if (exportInProgress) return hasCustomAudio;
+        if (!isPlaying) return false;
+        if (hasCustomAudio) return !$('audioPlayer').paused;
+        return true; // demo / browser-TTS playback also ducks the BGM
+      }
+      function applyBgmVolume() {
+        const base = state.bgmVolume != null ? state.bgmVolume : 0.35;
+        const target = narrationIsActive() ? base * 0.3 : base;
+        if (bgmGainNode && audioCtx) {
+          if (Math.abs(bgmGainNode.gain.value - target) > 0.002) {
+            bgmGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.25);
+          }
+        } else {
+          $('bgmPlayer').volume = Math.min(1, Math.max(0, target));
+        }
+      }
+      function startBgm() {
+        if (!bgmObjectUrl) return;
+        ensureBgmGraph();
+        $('bgmPlayer').play().catch(() => {});
+        applyBgmVolume();
+      }
+      function pauseBgm() {
+        const b = $('bgmPlayer');
+        if (!b.paused) b.pause();
+      }
+
+      // ============ Cover image compression (max 1200px, JPEG 0.85) ============
+      async function compressCoverFile(file) {
+        let bitmap = null;
+        let objUrl = '';
+        try {
+          if (window.createImageBitmap) {
+            bitmap = await createImageBitmap(file);
+          } else {
+            objUrl = URL.createObjectURL(file);
+            bitmap = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => resolve(img);
+              img.onerror = reject;
+              img.src = objUrl;
+            });
+          }
+          const srcW = bitmap.width || bitmap.naturalWidth;
+          const srcH = bitmap.height || bitmap.naturalHeight;
+          const scale = Math.min(1, 1200 / Math.max(srcW, srcH));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(srcW * scale));
+          canvas.height = Math.max(1, Math.round(srcH * scale));
+          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL('image/jpeg', 0.85);
+        } finally {
+          if (bitmap && bitmap.close) bitmap.close();
+          if (objUrl) URL.revokeObjectURL(objUrl);
+        }
+      }
+
+      // ============ Projects (separate localStorage key) ============
+      const PROJECTS_KEY = 'audiobook_reels_studio_projects_v1';
+      function loadProjects() {
+        try {
+          const raw = localStorage.getItem(PROJECTS_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) { return []; }
+      }
+      function storeProjects(list) {
+        try {
+          localStorage.setItem(PROJECTS_KEY, JSON.stringify(list));
+          return true;
+        } catch (e) {
+          showToast('⚠️ Project သိမ်းရန် နေရာမလုံလောက်ပါ — Project အဟောင်း/ပုံကြီးများ ဖယ်ရှားပေးပါ');
+          return false;
+        }
+      }
+      function snapshotForProject() {
+        const copy = { ...state };
+        if (copy.geminiKeyRemember !== true) delete copy.geminiApiKey;
+        return copy;
+      }
+      function renderProjects() {
+        const box = $('projectList');
+        if (!box) return;
+        const list = loadProjects();
+        if (!list.length) {
+          box.innerHTML = '<div class="hint-text">သိမ်းထားသော Project မရှိသေးပါ</div>';
+          return;
+        }
+        box.innerHTML = list.map((proj) => {
+          const when = proj.savedAt ? new Date(proj.savedAt).toLocaleDateString() : '';
+          return `<div class="project-row">
+            <div class="project-meta">
+              <div class="project-name">${escapeHTML(proj.name || 'Project')}</div>
+              <div class="project-date">${escapeHTML(when)}</div>
+            </div>
+            <div class="project-actions">
+              <button class="mini-btn" data-proj-open="${proj.id}">ဖွင့်မည်</button>
+              <button class="mini-btn" data-proj-rename="${proj.id}">အမည်ပြောင်း</button>
+              <button class="mini-btn" data-proj-delete="${proj.id}">ဖျက်မည်</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      function saveCurrentProject() {
+        const suggested = state.bookTitle || 'Project';
+        const name = window.prompt('Project အမည် ထည့်ပါ', suggested);
+        if (name == null || !name.trim()) return;
+        const list = loadProjects();
+        const existing = list.findIndex((proj) => proj.name === name.trim());
+        const entry = {
+          id: existing >= 0 ? list[existing].id : 'p' + Date.now().toString(36),
+          name: name.trim(),
+          savedAt: Date.now(),
+          state: snapshotForProject()
+        };
+        if (existing >= 0) {
+          if (!window.confirm('ဒီအမည်ဖြင့် Project ရှိပြီးသားပါ။ အစားထိုး သိမ်းမလား?')) return;
+          list[existing] = entry;
+        } else {
+          list.unshift(entry);
+        }
+        if (storeProjects(list)) {
+          renderProjects();
+          showToast('Project သိမ်းဆည်းပြီးပါပြီ: ' + entry.name);
+        }
+      }
+      function openProject(id) {
+        const proj = loadProjects().find((item) => String(item.id) === String(id));
+        if (!proj || !proj.state) return;
+        const sessionKey = state.geminiApiKey || '';
+        state = { ...DEFAULT_STATE, ...proj.state };
+        if (!state.geminiApiKey) state.geminiApiKey = sessionKey;
+        syncInputsFromState();
+        buildMenuControls();
+        applyThemeVariables();
+        paginateScript();
+        activeWordIndex = -1;
+        activeCueIndex = -1;
+        lastSpokenCueIdx = -1;
+        goToStage(-2, false);
+        applyBgmVolume();
+        saveState();
+        showToast('Project ဖွင့်ပြီးပါပြီ: ' + (proj.name || ''));
+      }
+      function renameProject(id) {
+        const list = loadProjects();
+        const proj = list.find((item) => String(item.id) === String(id));
+        if (!proj) return;
+        const name = window.prompt('Project အမည်အသစ် ထည့်ပါ', proj.name || '');
+        if (name == null || !name.trim()) return;
+        proj.name = name.trim();
+        if (storeProjects(list)) renderProjects();
+      }
+      function deleteProject(id) {
+        const list = loadProjects();
+        const proj = list.find((item) => String(item.id) === String(id));
+        if (!proj) return;
+        if (!window.confirm('"' + (proj.name || 'Project') + '" ကို ဖျက်မလား?')) return;
+        if (storeProjects(list.filter((item) => String(item.id) !== String(id)))) {
+          renderProjects();
+          showToast('Project ဖျက်ပြီးပါပြီ');
+        }
+      }
+
+      // ============ Canvas drawing helpers (export + thumbnail) ============
+      function safeFileBase() {
+        return (state.bookTitle || 'audiobook').replace(/[^a-zA-Z0-9\u1000-\u109F_-]+/g, '_').replace(/^_+|_+$/g, '') || 'audiobook';
+      }
+      function loadCoverImageElement() {
+        return new Promise((resolve) => {
+          if (!state.coverImage) { resolve(null); return; }
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = state.coverImage;
+        });
+      }
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+      function drawImageCoverFit(ctx, img, x, y, w, h) {
+        const scale = Math.max(w / img.width, h / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      }
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const words = String(text || '').split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+        words.forEach((word) => {
+          const trial = line ? line + ' ' + word : word;
+          if (ctx.measureText(trial).width > maxWidth && line) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = trial;
+          }
+        });
+        if (line) lines.push(line);
+        return lines.length ? lines : [''];
+      }
+      function drawCoverDesign(ctx, x, y, w, h, coverImg) {
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, Math.min(28, w * 0.04));
+        ctx.clip();
+        if (coverImg) {
+          drawImageCoverFit(ctx, coverImg, x, y, w, h);
+          const shade = ctx.createLinearGradient(x, y, x, y + h);
+          shade.addColorStop(0, 'rgba(0,0,0,0.35)');
+          shade.addColorStop(0.45, 'rgba(0,0,0,0.12)');
+          shade.addColorStop(1, 'rgba(0,0,0,0.62)');
+          ctx.fillStyle = shade;
+          ctx.fillRect(x, y, w, h);
+        } else {
+          ctx.fillStyle = state.coverBg || '#3b0e12';
+          ctx.fillRect(x, y, w, h);
+          const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.38, 10, x + w / 2, y + h * 0.38, w * 0.85);
+          glow.addColorStop(0, 'rgba(244,213,141,0.20)');
+          glow.addColorStop(1, 'rgba(0,0,0,0.25)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(x, y, w, h);
+        }
+        // spine groove + gold frame
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(x + w * 0.045, y, Math.max(3, w * 0.012), h);
+        ctx.strokeStyle = state.coverBorder || 'rgba(212,175,110,0.5)';
+        ctx.lineWidth = Math.max(2, w * 0.006);
+        roundRectPath(ctx, x + w * 0.07, y + h * 0.045, w * 0.86, h * 0.91, Math.min(18, w * 0.03));
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const titleSize = Math.max(30, w * 0.105);
+        ctx.font = `700 ${titleSize}px 'Playfair Display', 'Noto Serif Myanmar', serif`;
+        ctx.fillStyle = coverImg ? '#fdf6e3' : (state.coverText || '#d8cfc4');
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = titleSize * 0.18;
+        const titleLines = wrapCanvasText(ctx, state.bookTitle, w * 0.76).slice(0, 5);
+        const lineH = titleSize * 1.28;
+        let ty = y + h * 0.42 - ((titleLines.length - 1) * lineH) / 2;
+        titleLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, ty); ty += lineH; });
+        ctx.shadowBlur = 0;
+        // ornament
+        const oy = y + h * 0.42 + (titleLines.length * lineH) / 2 + h * 0.035;
+        ctx.strokeStyle = 'rgba(212,175,110,0.8)';
+        ctx.lineWidth = Math.max(2, w * 0.004);
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.32, oy); ctx.lineTo(x + w * 0.46, oy);
+        ctx.moveTo(x + w * 0.54, oy); ctx.lineTo(x + w * 0.68, oy);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(x + w / 2, oy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#d4af37';
+        const d = w * 0.016;
+        ctx.fillRect(-d / 2, -d / 2, d, d);
+        ctx.restore();
+        const authorSize = Math.max(20, w * 0.052);
+        ctx.font = `600 ${authorSize}px 'Noto Serif Myanmar', serif`;
+        ctx.fillStyle = coverImg ? '#f6df9b' : (state.coverText || '#d8cfc4');
+        ctx.fillText(state.bookAuthor || '', x + w / 2, y + h * 0.845);
+        const brandSize = Math.max(18, w * 0.046);
+        ctx.font = `700 ${brandSize}px 'Noto Sans Myanmar', sans-serif`;
+        ctx.fillStyle = '#e7c778';
+        ctx.fillText(state.bookBrand || '', x + w / 2, y + h * 0.915);
+        ctx.restore();
+      }
+      function layoutExportPage(ctx, pageIdx, bookW, bookH) {
+        const padX = bookW * 0.10;
+        const maxW = bookW - padX * 2;
+        const topReserve = bookH * 0.13 + (pageIdx === 0 && state.chapterTitle.trim() ? bookH * 0.075 : 0);
+        const availH = bookH - topReserve - bookH * 0.07;
+        let fontPx = state.fontSize * (bookW / 360);
+        let lines = [];
+        for (let attempt = 0; attempt < 8; attempt++) {
+          ctx.font = `700 ${fontPx}px ${state.fontStyle}`; // measure bold so karaoke highlight never overlaps
+          const spaceW = ctx.measureText(' ').width;
+          lines = [];
+          let line = [];
+          let lineW = 0;
+          const pushLine = () => { lines.push(line); line = []; lineW = 0; };
+          (pages[pageIdx] || []).forEach((item) => {
+            if (item.isBreak) { pushLine(); lines.push([]); return; }
+            if (item.isSpace) {
+              if (line.length) { line.push({ text: ' ', w: spaceW, wordIdx: -1, cueIdx: -1 }); lineW += spaceW; }
+              return;
+            }
+            const w = ctx.measureText(item.text).width;
+            if (lineW + w > maxW && line.length) pushLine();
+            line.push({ text: item.text, w, wordIdx: item.wordIdx, cueIdx: item.cueIdx });
+            lineW += w;
+          });
+          if (line.length) pushLine();
+          if (lines.length * fontPx * 1.78 <= availH || fontPx <= 16) break;
+          fontPx *= 0.92;
+        }
+        return { lines, fontPx, padX, topReserve };
+      }
+      function exportStageAt(contentSec, ratio) {
+        const cues = state.srtCues;
+        if (Array.isArray(cues) && cues.length > 0) {
+          const adj = contentSec + (state.srtOffset || 0);
+          const firstStart = cues[0].start;
+          if (adj < firstStart) {
+            if (firstStart >= 2.2 && adj >= firstStart * 0.48) return { stage: -1, word: -1, cue: -1 };
+            return { stage: -2, word: -1, cue: -1 };
+          }
+          let matched = -1;
+          let lastPassed = -1;
+          for (let i = 0; i < cues.length; i++) {
+            if (adj >= cues[i].start && adj <= cues[i].end) { matched = i; break; }
+            if (adj > cues[i].end) lastPassed = i;
+          }
+          let word = 0;
+          let cue = -1;
+          if (matched !== -1) {
+            const c = cues[matched];
+            const span = Math.max(1, c.wordEnd - c.wordStart + 1);
+            const frac = Math.min(0.999, Math.max(0, (adj - c.start) / Math.max(0.05, c.end - c.start)));
+            word = c.wordStart + Math.floor(frac * span);
+            cue = matched;
+          } else if (lastPassed !== -1) {
+            word = cues[lastPassed].wordEnd;
+          } else {
+            word = cues[0].wordStart;
+            cue = 0;
+          }
+          const page = Math.max(0, pages.findIndex((pg) => pg.some((w) => w.wordIdx === word)));
+          return { stage: page, word, cue };
+        }
+        if (ratio < 0.06) return { stage: -2, word: -1, cue: -1 };
+        if (ratio < 0.14) return { stage: -1, word: -1, cue: -1 };
+        const contentRatio = (ratio - 0.14) / 0.86;
+        const word = Math.min(totalWords - 1, Math.floor(contentRatio * totalWords));
+        const page = Math.max(0, pages.findIndex((pg) => pg.some((w) => w.wordIdx === word)));
+        return { stage: page, word, cue: -1 };
+      }
+      function formatClock(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }
+      function drawExportFrame(ctx, W, H, contentSec, duration, coverImg, pageLayouts, spectrumVals) {
+        const ratio = duration > 0 ? Math.min(1, Math.max(0, contentSec / duration)) : 0;
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#171009');
+        bg.addColorStop(0.55, '#0a0806');
+        bg.addColorStop(1, '#120b06');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        // deterministic golden dust
+        for (let i = 0; i < 46; i++) {
+          const px = ((i * 137.5) % W);
+          const py = ((i * 89.3 + contentSec * (6 + (i % 5) * 3)) % H);
+          ctx.fillStyle = `rgba(236,198,128,${0.10 + (i % 4) * 0.05})`;
+          ctx.beginPath();
+          ctx.arc(px, H - py, 1.6 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        let bookH = Math.min(H * 0.68, (W * 0.84) / 0.72);
+        let bookW = bookH * 0.72;
+        const bookX = (W - bookW) / 2;
+        const bookY = H * 0.055;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 46;
+        ctx.shadowOffsetY = 18;
+        roundRectPath(ctx, bookX, bookY, bookW, bookH, 22);
+        ctx.fillStyle = '#000';
+        ctx.fill();
+        ctx.restore();
+        const { stage, word, cue } = exportStageAt(contentSec, ratio);
+        if (stage === -2) {
+          drawCoverDesign(ctx, bookX, bookY, bookW, bookH, coverImg);
+        } else {
+          ctx.save();
+          roundRectPath(ctx, bookX, bookY, bookW, bookH, 22);
+          ctx.clip();
+          ctx.fillStyle = state.paperBg || '#f4ebd9';
+          ctx.fillRect(bookX, bookY, bookW, bookH);
+          ctx.fillStyle = state.paperEdge || '#dfd2b8';
+          ctx.fillRect(bookX, bookY, bookW * 0.035, bookH);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          if (stage === -1) {
+            const cx = bookX + bookW / 2;
+            ctx.fillStyle = state.inkColor;
+            ctx.globalAlpha = 0.75;
+            ctx.font = `600 ${Math.max(17, bookW * 0.032)}px 'Noto Sans Myanmar', sans-serif`;
+            wrapCanvasText(ctx, state.bookCategory, bookW * 0.8).slice(0, 3)
+              .forEach((ln, i) => ctx.fillText(ln, cx, bookY + bookH * 0.20 + i * bookW * 0.048));
+            ctx.globalAlpha = 1;
+            const titleSize = Math.max(34, bookW * 0.098);
+            ctx.font = `700 ${titleSize}px 'Playfair Display', 'Noto Serif Myanmar', serif`;
+            const tLines = wrapCanvasText(ctx, state.bookTitle, bookW * 0.8).slice(0, 4);
+            tLines.forEach((ln, i) => ctx.fillText(ln, cx, bookY + bookH * 0.42 + (i - (tLines.length - 1) / 2) * titleSize * 1.3));
+            ctx.font = `600 ${Math.max(22, bookW * 0.05)}px 'Noto Serif Myanmar', serif`;
+            ctx.fillText(state.bookAuthor || '', cx, bookY + bookH * 0.62);
+            ctx.font = `700 ${Math.max(19, bookW * 0.042)}px 'Noto Sans Myanmar', sans-serif`;
+            ctx.fillStyle = state.karaokeColor;
+            ctx.fillText(state.bookBadge || '', cx, bookY + bookH * 0.71);
+            ctx.fillStyle = state.inkColor;
+            ctx.globalAlpha = 0.7;
+            ctx.font = `${Math.max(17, bookW * 0.036)}px 'Noto Sans Myanmar', sans-serif`;
+            ctx.fillText(state.bookBrand || '', cx, bookY + bookH * 0.88);
+            ctx.globalAlpha = 1;
+          } else {
+            // header
+            ctx.globalAlpha = 0.65;
+            ctx.fillStyle = state.inkColor;
+            ctx.font = `600 ${Math.max(15, bookW * 0.03)}px 'Noto Sans Myanmar', sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.fillText(state.bookTitle.length > 22 ? state.bookTitle.slice(0, 21) + '…' : state.bookTitle, bookX + bookW * 0.10, bookY + bookH * 0.055);
+            ctx.textAlign = 'right';
+            ctx.fillText((stage + 1) + ' / ' + pages.length, bookX + bookW * 0.90, bookY + bookH * 0.055);
+            ctx.globalAlpha = 1;
+            if (stage === 0 && state.chapterTitle.trim()) {
+              ctx.textAlign = 'center';
+              ctx.font = `700 ${Math.max(18, bookW * 0.038)}px 'Noto Serif Myanmar', serif`;
+              ctx.fillStyle = state.karaokeColor;
+              wrapCanvasText(ctx, state.chapterTitle, bookW * 0.8).slice(0, 2)
+                .forEach((ln, i) => ctx.fillText(ln, bookX + bookW / 2, bookY + bookH * 0.115 + i * bookW * 0.055));
+            }
+            if (!pageLayouts[stage]) pageLayouts[stage] = layoutExportPage(ctx, stage, bookW, bookH);
+            const layout = pageLayouts[stage];
+            ctx.font = `${layout.fontPx}px ${state.fontStyle}`;
+            ctx.textAlign = 'left';
+            const lineH = layout.fontPx * 1.78;
+            let ly = bookY + layout.topReserve + lineH / 2;
+            layout.lines.forEach((line) => {
+              let lx = bookX + layout.padX;
+              line.forEach((tok) => {
+                if (tok.wordIdx >= 0) {
+                  if (tok.wordIdx === word) {
+                    ctx.fillStyle = hexToRgba(state.karaokeColor, 0.20);
+                    roundRectPath(ctx, lx - 3, ly - layout.fontPx * 0.72, tok.w + 6, layout.fontPx * 1.44, 8);
+                    ctx.fill();
+                    ctx.fillStyle = state.karaokeColor;
+                    ctx.font = `700 ${layout.fontPx}px ${state.fontStyle}`;
+                  } else if (cue >= 0 && tok.cueIdx === cue) {
+                    ctx.fillStyle = hexToRgba(state.karaokeColor, 0.10);
+                    ctx.fillRect(lx - 2, ly - layout.fontPx * 0.72, tok.w + 4, layout.fontPx * 1.44);
+                    ctx.fillStyle = state.inkColor;
+                    ctx.font = `${layout.fontPx}px ${state.fontStyle}`;
+                  } else {
+                    ctx.globalAlpha = tok.wordIdx < word ? 0.55 : 1;
+                    ctx.fillStyle = state.inkColor;
+                    ctx.font = `${layout.fontPx}px ${state.fontStyle}`;
+                  }
+                  ctx.fillText(tok.text, lx, ly);
+                  ctx.globalAlpha = 1;
+                }
+                lx += tok.w;
+              });
+              ly += lineH;
+            });
+          }
+          ctx.restore();
+        }
+        // visualizer bars
+        const vizY = bookY + bookH + H * 0.045;
+        const vizH = H * 0.085;
+        const bars = 36;
+        const vizW = Math.min(W * 0.86, bookW * 1.15);
+        const barGap = 5;
+        const barW = (vizW - barGap * (bars - 1)) / bars;
+        const vizX = (W - vizW) / 2;
+        for (let i = 0; i < bars; i++) {
+          const v = spectrumVals ? spectrumVals[Math.floor((i / bars) * spectrumVals.length)] : 0.3;
+          const bh = Math.max(5, Math.min(1, v) * vizH);
+          const grad = ctx.createLinearGradient(0, vizY - bh / 2, 0, vizY + bh / 2);
+          grad.addColorStop(0, '#fce694');
+          grad.addColorStop(0.5, '#d4af37');
+          grad.addColorStop(1, '#8c6618');
+          ctx.fillStyle = grad;
+          roundRectPath(ctx, vizX + i * (barW + barGap), vizY - bh / 2, barW, bh, Math.min(5, barW / 2));
+          ctx.fill();
+        }
+        // progress
+        const progY = H - Math.max(54, H * 0.045);
+        const progX = W * 0.08;
+        const progW = W * 0.84;
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        roundRectPath(ctx, progX, progY, progW, 8, 4);
+        ctx.fill();
+        ctx.fillStyle = '#d4af37';
+        if (ratio > 0) {
+          roundRectPath(ctx, progX, progY, Math.max(8, progW * ratio), 8, 4);
+          ctx.fill();
+        }
+        ctx.font = `600 ${Math.max(19, W * 0.021)}px 'Noto Sans Myanmar', sans-serif`;
+        ctx.fillStyle = 'rgba(246,223,155,0.92)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.bookBrand || '', progX, progY - Math.max(26, H * 0.022));
+        ctx.textAlign = 'right';
+        ctx.fillText(formatClock(contentSec) + ' / ' + formatClock(duration), progX + progW, progY - Math.max(26, H * 0.022));
+      }
+      function setExportProgress(visible, label, pct) {
+        const box = $('exportProgressBox');
+        box.style.display = visible ? 'flex' : 'none';
+        if (visible) {
+          $('exportStatusLabel').textContent = label;
+          $('exportPercentLabel').textContent = Math.round(pct) + '%';
+          $('exportBarFill').style.width = Math.min(100, Math.max(0, pct)) + '%';
+        }
+      }
+      function pickExportMimeType() {
+        if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+        const candidates = [
+          'video/mp4;codecs=avc1',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        return candidates.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+      }
+
+      // ============ Video export (real-time canvas + MediaRecorder) ============
+      async function exportVideo() {
+        if (exportInProgress) return;
+        if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+          showToast('ဒီ Browser တွင် ဗီဒီယို Export မရပါ — Chrome/Edge ဖြင့် စမ်းကြည့်ပါ');
+          return;
+        }
+        paginateScript();
+        const audio = $('audioPlayer');
+        const hasNarration = Boolean(hasCustomAudio && audio.src) || Boolean(generatedAudioBlob);
+        if (!hasNarration) {
+          const bgmNote = bgmObjectUrl ? ' BGM ထည့်ထားလျှင် BGM အသံသာ ပါဝင်ပါမည်။' : '';
+          const ok = window.confirm('⚠️ အသံဖိုင် (narration) မရှိပါ။ Browser TTS အသံကို ဗီဒီယိုထဲသို့ ထည့်၍မရသဖြင့် အသံပြောသူမပါဘဲ Export ထုတ်ပါမည်။' + bgmNote + '\n\nအသံပါစေချင်လျှင် Gemini/Edge TTS ဖြင့် အသံဖိုင်အရင်ထုတ်ပါ သို့မဟုတ် အသံဖိုင် ထည့်ပါ။\n\nဆက်လုပ်မလား?');
+          if (!ok) return;
+        }
+        const sizeParts = String(state.exportSize || '1080x1920').split('x').map((n) => parseInt(n, 10));
+        const W = sizeParts[0] || 1080;
+        const H = sizeParts[1] || 1920;
+        const mimeType = pickExportMimeType();
+
+        // Stop current playback / speech
+        isPlaying = false;
+        $('playPauseBtn').textContent = '▶';
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        audio.pause();
+        pauseBgm();
+        releaseWakeLock('playback');
+
+        let duration = demoDuration;
+        if (hasNarration) {
+          if (!audio.duration || isNaN(audio.duration)) {
+            await new Promise((resolve) => {
+              const done = () => resolve();
+              audio.addEventListener('loadedmetadata', done, { once: true });
+              setTimeout(done, 4000);
+            });
+          }
+          if (audio.duration && !isNaN(audio.duration)) duration = audio.duration;
+        }
+        duration = Math.max(2, duration);
+
+        const coverImg = await loadCoverImageElement();
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const pageLayouts = {};
+        const canvasStream = canvas.captureStream(30);
+        const tracks = [...canvasStream.getVideoTracks()];
+
+        // Audio mix: narration (via analyser tap) + ducked BGM
+        let exportDest = null;
+        let narrationTapped = false;
+        let bgmTapped = false;
+        if (hasNarration || bgmObjectUrl) {
+          try {
+            const actx = ensureAudioCtx();
+            exportDest = actx.createMediaStreamDestination();
+            if (hasNarration) {
+              ensureAudioAnalyser();
+              if (analyser && audioSourceConnected) {
+                analyser.connect(exportDest);
+                narrationTapped = true;
+              }
+            }
+            if (bgmObjectUrl && ensureBgmGraph() && bgmGainNode) {
+              bgmGainNode.connect(exportDest);
+              bgmTapped = true;
+            }
+            if (narrationTapped || bgmTapped) tracks.push(...exportDest.stream.getAudioTracks());
+          } catch (e) { exportDest = null; }
+        }
+        if (hasNarration && !narrationTapped) {
+          showToast('⚠️ အသံကို ဗီဒီယိုထဲ ထည့်မရပါ — အသံမပါဘဲ ဆက်ထုတ်ပါမည်');
+        }
+
+        const stream = new MediaStream(tracks);
+        let recorder = null;
+        let usedMime = mimeType;
+        const mimeCandidates = [mimeType, 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', '']
+          .filter((m, i, arr) => arr.indexOf(m) === i);
+        for (const candidate of mimeCandidates) {
+          if (candidate && typeof MediaRecorder.isTypeSupported === 'function' && !MediaRecorder.isTypeSupported(candidate)) continue;
+          try {
+            recorder = new MediaRecorder(stream, {
+              ...(candidate ? { mimeType: candidate } : {}),
+              videoBitsPerSecond: 8000000,
+              audioBitsPerSecond: 128000
+            });
+            usedMime = candidate;
+            break;
+          } catch (e) { recorder = null; }
+        }
+        if (!recorder) {
+          showToast('ဗီဒီယို Export စတင်၍မရပါ — အခြား Browser ဖြင့် စမ်းကြည့်ပါ');
+          return;
+        }
+        const finalExt = (usedMime || recorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+
+        exportInProgress = true;
+        exportCancelled = false;
+        $('exportVideoBtn').disabled = true;
+        setExportProgress(true, 'Export ထုတ်နေပါသည် — Tab ကို ဖွင့်ထားပါ', 0);
+        acquireWakeLock('export');
+        showToast('🎬 Export စတင်ပါပြီ — အချိန်အမှန်ဖြင့် ထုတ်နေပါသည်၊ Tab ကို မပိတ်ပါနှင့်');
+
+        const speed = state.speed || 1;
+        const startAt = performance.now();
+        let rafId = 0;
+        let finished = false;
+
+        const cleanup = () => {
+          cancelAnimationFrame(rafId);
+          audio.pause();
+          pauseBgm();
+          try { if (exportDest && analyser && narrationTapped) analyser.disconnect(exportDest); } catch (e) {}
+          try { if (exportDest && bgmGainNode && bgmTapped) bgmGainNode.disconnect(exportDest); } catch (e) {}
+          exportInProgress = false;
+          $('exportVideoBtn').disabled = false;
+          setExportProgress(false, '', 0);
+          releaseWakeLock('export');
+          demoProgress = 0;
+          activeWordIndex = -1;
+          activeCueIndex = -1;
+          goToStage(-2, false);
+          updateIndicators();
+        };
+        recorder.onstop = () => {
+          const wasCancelled = exportCancelled;
+          cleanup();
+          if (wasCancelled) {
+            showToast('Export ရပ်တန့်လိုက်ပါပြီ');
+            return;
+          }
+          if (!chunks.length) {
+            showToast('Export မအောင်မြင်ပါ — ထပ်စမ်းကြည့်ပါ');
+            return;
+          }
+          const blob = new Blob(chunks, { type: usedMime || recorder.mimeType || 'video/webm' });
+          triggerBlobDownload(blob, safeFileBase() + '.' + finalExt);
+          showToast('✅ ဗီဒီယို Export ပြီးပါပြီ (' + finalExt.toUpperCase() + ')');
+        };
+        $('cancelExportBtn').onclick = () => {
+          exportCancelled = true;
+          if (recorder.state !== 'inactive') recorder.stop();
+        };
+
+        // Prime first frame, then record
+        drawExportFrame(ctx, W, H, 0, duration, coverImg, pageLayouts, null);
+        recorder.start(1000);
+        if (hasNarration) {
+          audio.currentTime = 0;
+          audio.playbackRate = speed;
+          audio.play().catch(() => {});
+        }
+        if (bgmObjectUrl) {
+          const b = $('bgmPlayer');
+          b.currentTime = 0;
+          startBgm();
+        }
+        applyBgmVolume();
+
+        const spectrumVals = new Float32Array(48);
+        const tick = () => {
+          if (exportCancelled) return;
+          const elapsedWall = (performance.now() - startAt) / 1000;
+          const contentSec = hasNarration ? audio.currentTime : Math.min(duration, elapsedWall * speed);
+          if (hasNarration && analyser && freqData && narrationTapped) {
+            analyser.getByteFrequencyData(freqData);
+            for (let i = 0; i < spectrumVals.length; i++) {
+              spectrumVals[i] = (freqData[Math.floor((i / spectrumVals.length) * 56)] || 0) / 255;
+            }
+          } else {
+            for (let i = 0; i < spectrumVals.length; i++) {
+              const wave = Math.sin((i / spectrumVals.length) * 9 - contentSec * 4.2) * 0.35
+                + Math.cos((i / spectrumVals.length) * 17 + contentSec * 6.5) * 0.25 + 0.45;
+              spectrumVals[i] = Math.max(0.05, Math.min(1, wave));
+            }
+          }
+          drawExportFrame(ctx, W, H, contentSec, duration, coverImg, pageLayouts, spectrumVals);
+          const pct = Math.min(100, (contentSec / duration) * 100);
+          setExportProgress(true,
+            `Export ထုတ်နေပါသည် ${formatClock(contentSec)} / ${formatClock(duration)} — Tab ကို ဖွင့်ထားပါ`, pct);
+          const done = hasNarration
+            ? (audio.ended || contentSec >= duration - 0.05)
+            : contentSec >= duration;
+          if (done && !finished) {
+            finished = true;
+            drawExportFrame(ctx, W, H, duration, duration, coverImg, pageLayouts, spectrumVals);
+            setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, 250);
+            return;
+          }
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      }
+
+      // ============ Thumbnail / cover PNG export (1080x1920) ============
+      async function exportThumbnail() {
+        const W = 1080;
+        const H = 1920;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#171009');
+        bg.addColorStop(1, '#0a0806');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        const coverImg = await loadCoverImageElement();
+        const bookW = 880;
+        const bookH = Math.round(bookW / 0.72);
+        const bookY = 240;
+        drawCoverDesign(ctx, (W - bookW) / 2, bookY, bookW, bookH, coverImg);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `700 54px 'Noto Sans Myanmar', sans-serif`;
+        ctx.fillStyle = '#f6df9b';
+        ctx.fillText(state.bookBrand || '', W / 2, bookY + bookH + 105);
+        ctx.font = `600 40px 'Noto Sans Myanmar', sans-serif`;
+        ctx.fillStyle = 'rgba(243,237,228,0.85)';
+        ctx.fillText(state.bookBadge || '', W / 2, bookY + bookH + 180);
+        const finish = (blob) => {
+          if (blob) {
+            triggerBlobDownload(blob, safeFileBase() + '_thumbnail.png');
+            showToast('🖼️ Thumbnail PNG ထုတ်ပြီးပါပြီ');
+          } else {
+            showToast('Thumbnail ထုတ်၍မရပါ');
+          }
+        };
+        if (canvas.toBlob) canvas.toBlob(finish, 'image/png');
+        else finish(null);
+      }
+
+
       // Boot App
       applyThemeVariables();
       syncInputsFromState();
@@ -3462,6 +4469,7 @@
       $('activeSheet').innerHTML = renderStageHTML(-2);
       updateIndicators();
       bindEvents();
+      renderProjects();
       resizeCanvases();
       requestAnimationFrame(animationLoop);
     })();
